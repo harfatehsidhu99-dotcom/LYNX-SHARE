@@ -1,0 +1,37 @@
+{
+  "project": "LYNX SHARE iPad port",
+  "upstream": {
+    "repository": "https://github.com/Ka1-S/LYNX-SHARE",
+    "commit": "03aabe0b1f11054de6f72edf248a11791cf64933",
+    "version": "0.1.35.1",
+    "licence": "AGPL-3.0"
+  },
+  "totalPhases": 50,
+  "currentPhase": 0,
+  "currentPhaseStatus": "done",
+  "nextPhase": 1,
+  "waitingFor": "NEXT PHASE",
+  "evidence": {
+    "ciRuns": [],
+    "compilesForIpad": false,
+    "ipaBuilt": false,
+    "testedOnDevice": false
+  },
+  "phases": [
+    {
+      "phase": 0,
+      "status": "done",
+      "date": "2026-12-31",
+      "delivered": [
+        "Repository, licence and dependencies verified",
+        "Feature checklist generated from the source",
+        "Desktop dependencies, JUCE iOS support and plugin routes documented",
+        "IPA pipeline written (not run yet)",
+        "50-phase roadmap and blockers"
+      ]
+    }
+  ],
+  "needsUser": [
+    "Fork the repository on GitHub, add it as the remote 'origin' and push ipad-port (BUILD_IPA.md)"
+  ]
+}

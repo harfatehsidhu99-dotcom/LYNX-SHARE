@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Builds LYNX SHARE for iPad (arm64 device). macOS with Xcode only.
+#   ipad/scripts/build.sh core   the JUCE-free engine library (lynx_core)
+#   ipad/scripts/build.sh app    LYNX.app
+# Environment: BUILD_DIR (build-ipad), JUCE_DIR (a JUCE 8.0.4 tree; else CMake downloads it), JOBS (2), LOG_DIR (ipad-logs)
+set -euo pipefail
+
+stage="${1:?usage: build.sh core|app}"
+case "$stage" in
+  core) app=OFF; target=lynx_core ;;
+  app)  app=ON;  target=LYNX ;;
+  *) echo "unknown stage: $stage" >&2; exit 2 ;;
+esac
+
+cd "$(dirname "$0")/../.."
+build="${BUILD_DIR:-build-ipad}-$stage"
+logs="${LOG_DIR:-ipad-logs}"
+jobs="${JOBS:-2}"
+mkdir -p "$logs"
+
+# JUCE 8.0.4 has no UIScene life cycle: an app linked against the iOS 27 SDK would not launch (Apple TN3187)
+sdk="$(xcrun --sdk iphoneos --show-sdk-version)"
+echo "Xcode: $(xcodebuild -version | tr '\n' ' ') iphoneos SDK: $sdk"
+if (( ${sdk%%.*} >= 27 )); then
+  echo "error: iOS SDK $sdk needs the UIScene life cycle, which this JUCE version lacks; select Xcode 16 or 26" >&2
+  exit 1
+fi
+
+args=(-C ipad/cmake/ipad-arm64.cmake -S . -B "$build" -G Ninja -DLYNX_BUILD_APP="$app")
+[[ -n "${JUCE_DIR:-}" ]] && args+=("-DFETCHCONTENT_SOURCE_DIR_JUCE=$JUCE_DIR")
+if command -v ccache > /dev/null; then
+  for lang in C CXX OBJC OBJCXX; do args+=("-DCMAKE_${lang}_COMPILER_LAUNCHER=ccache"); done
+fi
+
+cmake "${args[@]}" 2>&1 | tee "$logs/configure-$stage.log"
+
+# Upstream measured 3.0 GB of compiler memory for Main.cpp on this 7 GB runner: it is compiled alone
+if [[ "$stage" == app ]]; then
+  cmake --build "$build" --target CMakeFiles/LYNX.dir/src/Main.cpp.o -- -j 1 2>&1 | tee "$logs/build-main.log" || true
+fi
+
+# -k 0: every file is tried, so one run lists every porting error
+cmake --build "$build" --target "$target" -- -k 0 -j "$jobs" 2>&1 | tee "$logs/build-$stage.log"

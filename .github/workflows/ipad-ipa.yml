@@ -1,0 +1,132 @@
+# LYNX SHARE for iPad: compiles for arm64 iPadOS and packages LYNX-iPad.ipa (unsigned, for Sideloadly). See BUILD_IPA.md.
+#
+#   core   every run: the JUCE-free engine library. Fast feedback while porting.
+#   app    on request: LYNX.app, then the IPA. Upstream's cold macOS build of the same sources took 4.5-5 h on this
+#          runner and GitHub stops a job at 6 h, so the compiler cache is saved even when the build fails or runs out of
+#          time, and the next run goes on from there.
+#
+# An IPA is uploaded only after ipad/scripts/verify-ipa.sh passed. The logs are uploaded always.
+name: iPad IPA
+
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: 'Build the app and the IPA too (hours when the cache is cold)'
+        type: boolean
+        default: false
+  push:
+    branches: [ipad-port]
+    paths:
+      - 'src/core/**'
+      - 'src/flp/**'
+      - 'third_party/**'
+      - 'CMakeLists.txt'
+      - 'ipad/**'
+      - '.github/workflows/ipad-ipa.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ipad-${{ github.ref }}-${{ inputs.app && 'app' || 'core' }}
+  cancel-in-progress: true
+
+env:
+  JUCE_VERSION: 8.0.4
+  JUCE_SHA256: 0effe9823a6fd8a4f98e5c08be7d308350e417b2d15dcf34011e778fefbbf005
+  CCACHE_DIR: ${{ github.workspace }}/.ccache
+  CCACHE_COMPILERCHECK: content
+
+jobs:
+  core:
+    name: Engine library (iPad arm64)
+    runs-on: macos-15
+    timeout-minutes: 120
+    env:
+      CCACHE_MAXSIZE: 500M
+    steps:
+      - uses: actions/checkout@v5
+      - name: Xcode
+        run: ipad/scripts/select-xcode.sh
+      - name: Build tools
+        run: |
+          for tool in ninja ccache; do command -v "$tool" > /dev/null || brew install "$tool"; done
+      - uses: actions/cache/restore@v4
+        with:
+          path: .ccache
+          key: ccache-ipad-core-${{ github.run_id }}
+          restore-keys: ccache-ipad-core-
+      - name: Build
+        run: ipad/scripts/build.sh core
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: .ccache
+          key: ccache-ipad-core-${{ github.run_id }}
+      - name: Errors
+        if: always()
+        run: ipad/scripts/summarise-errors.sh ipad-logs >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ipad-core-logs
+          path: ipad-logs
+          retention-days: 30
+
+  app:
+    name: App and IPA (iPad arm64)
+    if: ${{ inputs.app }}
+    runs-on: macos-15
+    timeout-minutes: 355
+    env:
+      CCACHE_MAXSIZE: 2G
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # (the bundle version is the commit count)
+          filter: blob:none
+      - name: Xcode
+        run: ipad/scripts/select-xcode.sh
+      - name: Build tools
+        run: |
+          for tool in ninja ccache; do command -v "$tool" > /dev/null || brew install "$tool"; done
+      - uses: actions/cache/restore@v4
+        with:
+          path: .ccache
+          key: ccache-ipad-app-${{ github.run_id }}
+          restore-keys: ccache-ipad-app-
+      - name: JUCE (checksum verified)
+        run: |
+          curl -fsSL -o juce.tar.gz "https://github.com/juce-framework/JUCE/archive/refs/tags/$JUCE_VERSION.tar.gz"
+          echo "$JUCE_SHA256  juce.tar.gz" | shasum -a 256 -c -
+          mkdir -p "$RUNNER_TEMP/juce" && tar xzf juce.tar.gz -C "$RUNNER_TEMP/juce" --strip-components 1 && rm juce.tar.gz
+      - name: Build
+        timeout-minutes: 320 # (below the job's limit, so the cache is still saved)
+        run: JUCE_DIR="$RUNNER_TEMP/juce" ipad/scripts/build.sh app
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: .ccache
+          key: ccache-ipad-app-${{ github.run_id }}
+      - name: Package (unsigned)
+        run: |
+          app="$(find build-ipad-app/LYNX_artefacts -maxdepth 3 -type d -name LYNX.app -print -quit)"
+          [[ -n "$app" ]] || { echo "::error::the build made no LYNX.app"; exit 1; }
+          ipad/scripts/package-ipa.sh "$app" dist "${GITHUB_SHA::7}"
+          { echo '### IPA'; echo '```'; cat dist/LYNX-iPad.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: LYNX-iPad-unsigned
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30
+      - name: Errors
+        if: always()
+        run: ipad/scripts/summarise-errors.sh ipad-logs >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ipad-app-logs
+          path: ipad-logs
+          retention-days: 30
