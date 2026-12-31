@@ -87,6 +87,16 @@ juce::File documentsFolder()
     return juce::File::getSpecialLocation (juce::File::userDocumentsDirectory);
 }
 
+juce::File userFolder (juce::File::SpecialLocationType which)
+{
+   #if JUCE_IOS
+    juce::ignoreUnused (which);
+    return documentsFolder();
+   #else
+    return juce::File::getSpecialLocation (which);
+   #endif
+}
+
 juce::File settingsFolder()
 {
     if (const auto profile = profileOverride(); profile != juce::File())

@@ -5,6 +5,8 @@
 //   Windows  CF_HDROP (Explorer's Copy); the change token is GetClipboardSequenceNumber
 //   macOS    NSPasteboard's file URLs (Finder's Copy); the token is the pasteboard's changeCount
 //            (platform/OsClipboardFilesMac.mm)
+//   iPad     UIPasteboard's items (the Files app's Copy), written to Documents/LYNX/Pasted: another app's file has no path
+//            for LYNX; the token is the changeCount (platform/OsClipboardFilesIos.mm)
 //   Linux    X11's CLIPBOARD as text/uri-list, then x-special/gnome-copied-files (Files, Dolphin, Thunar, Nemo...;
 //            a Wayland session runs LYNX through XWayland); the token is the owner and the list itself
 //   all      the clipboard's text when it is only file:// URIs or absolute paths (the fallback)
@@ -20,6 +22,11 @@ namespace lynx::osclip
 // run (LYNX_TEST_MODE: the clipboard belongs to the person at the computer) nothing is read unless
 // LYNX_SYSTEM_CLIPBOARD=1, a check allows it (allowInTestRun) or a provider is set (setProviderForChecks).
 juce::StringArray files();
+
+// Whether files() / the clipboard's text would give something, for a menu's Paste. iPad: answered from the kinds of what is
+// there, because reading what another app copied makes iPadOS ask the user ("Allow Paste?").
+bool hasFiles();
+bool hasText();
 
 // A value that changes whenever the system clipboard changes.
 juce::String changeToken();

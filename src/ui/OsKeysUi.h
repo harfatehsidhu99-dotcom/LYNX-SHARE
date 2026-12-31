@@ -57,6 +57,10 @@ juce::String withoutMacMidiMapKey (const juce::String& text);
 bool installMacKeyMonitor();
 bool macKeyMonitorInstalled() noexcept;
 
+// iPad: there is no monitor in front of the windows, so a window's key handler asks this for a key the system keeps. True:
+// taken (Cmd+W, Opt+Cmd+W, Cmd+Q; done once the handler has returned, as the window may go). False elsewhere.
+bool takeInWindow (const juce::KeyPress& key);
+
 #if JUCE_MAC
 // platform/OsKeysMac.mm
 bool macInstallMonitor();

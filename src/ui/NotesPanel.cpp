@@ -3,6 +3,7 @@
 
 #include "core/Lyrics.h"
 #include "engine/AudioEngine.h"
+#include "platform/OsClipboardFiles.h"
 #include "ui/I18n.h"
 #include "ui/Theme.h"
 
@@ -53,7 +54,7 @@ void NotesTextEditor::addPopupMenuItems (juce::PopupMenu& menu, const juce::Mous
     menu.addSeparator();
     menu.addItem (ids::cut, tr ("Cut"), writable && selected);
     menu.addItem (ids::copy, tr ("Copy"), selected);
-    menu.addItem (ids::paste, tr ("Paste"), writable && juce::SystemClipboard::getTextFromClipboard().isNotEmpty());
+    menu.addItem (ids::paste, tr ("Paste"), writable && osclip::hasText());
     menu.addItem (ids::del, tr ("Delete"), writable && selected);
     menu.addSeparator();
     menu.addItem (ids::selectAll, tr ("Select all"), ! isEmpty());

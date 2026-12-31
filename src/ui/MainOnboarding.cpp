@@ -259,7 +259,7 @@ void MainComponent::runStartTask (int task)
 // vocals on new tracks; FL also detects the tempo and the downbeat first, REA_rodada167x F19: not done here)
 void MainComponent::chooseSongToRemix()
 {
-    fileChooser = lynx::ui::makeFileChooser (tr ("Remix a song"), juce::File::getSpecialLocation (juce::File::userMusicDirectory),
+    fileChooser = lynx::ui::makeFileChooser (tr ("Remix a song"), platform::userFolder (juce::File::userMusicDirectory),
                                              engine.getSampleLibrary().wildcard());
     lynx::ui::launchChooser (fileChooser, juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
                              [safe = juce::Component::SafePointer<MainComponent> (this)] (const juce::FileChooser& fc) {

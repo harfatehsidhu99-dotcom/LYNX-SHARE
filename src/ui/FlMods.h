@@ -17,7 +17,7 @@ inline modmap::Raw raw (const juce::ModifierKeys& m) noexcept
     modmap::Raw r;
     r.shift = m.isShiftDown();
     r.control = m.isCtrlDown();
-#if JUCE_MAC
+#if JUCE_MAC || JUCE_IOS
     r.command = m.isCommandDown();
 #endif
     r.alt = m.isAltDown();

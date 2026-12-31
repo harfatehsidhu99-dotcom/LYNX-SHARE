@@ -103,7 +103,7 @@ public:
     // whether the cap holds now (asked once per vertical blank; the answer is kept for that frame's tickers)
     static bool inBackground()
     {
-       #if JUCE_WINDOWS || JUCE_MAC
+       #if JUCE_WINDOWS || JUCE_MAC || JUCE_IOS
         return backgroundCap() && ! juce::Process::isForegroundProcess();
        #else
         return false;

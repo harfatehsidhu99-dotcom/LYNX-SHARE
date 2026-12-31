@@ -23,6 +23,10 @@ void testModeLog (const juce::String& what);
 // The user's Documents folder for what LYNX writes there (Documents/LYNX/...): <profile>/Documents under a test profile.
 juce::File documentsFolder();
 
+// The user's Music, Movies or Desktop folder, for what LYNX writes there by default (Music/LYNX/...) and where a file
+// chooser starts. iPad: an app has none of them, so all are documentsFolder(), which the Files app shows.
+juce::File userFolder (juce::File::SpecialLocationType which);
+
 // A file or sub-folder inside the settings folder, e.g. settingsFile ("autosave").
 juce::File settingsFile (const juce::String& relativePath);
 

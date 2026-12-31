@@ -2173,7 +2173,7 @@ public:
         // (round 190xa: Downloader last, only in builds with the downloader)
         const SettingsPage order[] = { SettingsPage::midi, SettingsPage::audio, SettingsPage::general, SettingsPage::files, SettingsPage::theme,
                                        SettingsPage::project, SettingsPage::info, SettingsPage::link, SettingsPage::extras
-                                      #if LYNX_DOWNLOADER
+                                      #if LYNX_DOWNLOADER && ! JUCE_IOS // (iPad: it could not be started)
                                        , SettingsPage::downloader
                                       #endif
                                      };

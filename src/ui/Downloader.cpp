@@ -15,6 +15,7 @@
 #include "core/UpdateCheck.h"
 #include "engine/OpusFormat.h"
 #include "platform/Paths.h"
+#include "platform/ProgramStarts.h"
 #include "ui/FileChoosers.h"
 #include "ui/I18n.h"
 #include "ui/SettingsPages.h"
@@ -1099,6 +1100,11 @@ void installWithProgress (std::function<void (bool ok)> done)
 
 void ensureReady (std::function<void (bool ready)> then)
 {
+    if (! platform::canStartPrograms) // (iPad: ui/AnalyseSample.cpp says so)
+    {
+        then (false);
+        return;
+    }
     auto settings = loadSettings();
     const auto tool = currentTool();
     if (settings.consent && tool.ready())
@@ -1195,7 +1201,7 @@ std::unique_ptr<AutoUpdater>& autoUpdater()
 
 void startAutomaticUpdate (std::function<bool()> busy)
 {
-    if (offline::enabled() || (platform::testMode() && env ("LYNX_DOWNLOADER_RELEASE_URL").isEmpty()))
+    if (! platform::canStartPrograms || offline::enabled() || (platform::testMode() && env ("LYNX_DOWNLOADER_RELEASE_URL").isEmpty()))
         return;
     autoUpdater() = std::make_unique<AutoUpdater> (std::move (busy));
 }

@@ -167,8 +167,14 @@ struct GlSceneRenderer::Impl
     {
         Program p;
         p.program = std::make_unique<juce::OpenGLShaderProgram> (*context);
+       #if JUCE_OPENGL_ES
+        // (iPad: JUCE makes an OpenGL ES 2 context, whose GLSL has no default precision and fwidth only as an extension)
+        const juce::String prefix ("#extension GL_OES_standard_derivatives : enable\nprecision highp float;\n");
+       #else
+        const juce::String prefix;
+       #endif
         if (! p.program->addVertexShader (juce::OpenGLHelpers::translateVertexShaderToV3 (glsl::vertex))
-            || ! p.program->addFragmentShader (juce::OpenGLHelpers::translateFragmentShaderToV3 (fragment)) || ! p.program->link())
+            || ! p.program->addFragmentShader (juce::OpenGLHelpers::translateFragmentShaderToV3 (prefix + fragment)) || ! p.program->link())
         {
             error = "shader " + juce::String (key) + ": " + p.program->getLastError();
             DBG (error);
@@ -648,7 +654,13 @@ struct GlSceneRenderer::Impl
         std::vector<std::uint8_t> rows ((std::size_t) w * (std::size_t) h * 4);
         glBindFramebuffer (GL_FRAMEBUFFER, out.getFrameBufferID());
         glPixelStorei (GL_PACK_ALIGNMENT, 4);
+       #if JUCE_OPENGL_ES // (RGBA is the order every OpenGL ES reads)
+        glReadPixels (0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, rows.data());
+        for (std::size_t i = 0; i + 3 < rows.size(); i += 4)
+            std::swap (rows[i], rows[i + 2]);
+       #else
         glReadPixels (0, 0, w, h, GL_BGRA, GL_UNSIGNED_BYTE, rows.data());
+       #endif
         glBindFramebuffer (GL_FRAMEBUFFER, context->getFrameBufferID());
         const auto stride = (std::size_t) w * 4;
         for (int y = 0; y < h; ++y) // GL's first row is the bottom one

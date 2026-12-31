@@ -384,7 +384,7 @@ public:
 
     static bool copyModifier (const juce::ModifierKeys& m)
     {
-       #if JUCE_MAC
+       #if JUCE_MAC || JUCE_IOS
         return m.isAltDown(); // (macOS: Option-drag, as GarageBand)
        #else
         return flmods::ctrl (m); // (FL's Ctrl role, ui/FlMods.h)

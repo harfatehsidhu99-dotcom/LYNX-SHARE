@@ -178,6 +178,9 @@ public:
         addFile.onClick = [this] { chooseFile(); };
         for (auto* b : { &scanNew, &rescanAll, &stop, &foldersButton, &addFile })
             addAndMakeVisible (b);
+       #if JUCE_IOS
+        addFile.setVisible (false); // (iPadOS loads no plugin from a file: AUv3 plugins come with their own apps)
+       #endif
         addChildComponent (skip);
         verifyBox.setToggleState (! persistent || host.verifyPlugins(), juce::dontSendNotification);
         verifyBox.setTooltip (tr ("Retrieve more information from each plugin. This can take a long time!") + "\n"

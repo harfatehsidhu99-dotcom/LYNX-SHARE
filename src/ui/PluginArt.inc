@@ -1286,8 +1286,8 @@ bool linuxPortalReducedMotion()
 #endif
 } // namespace
 
-#if JUCE_MAC
-extern "C" bool lynxMacReduceMotion(); // platform/ReduceMotionMac.mm (issue #520)
+#if JUCE_MAC || JUCE_IOS
+extern "C" bool lynxMacReduceMotion(); // platform/ReduceMotionMac.mm (issue #520), iPad: ReduceMotionIos.mm
 #endif
 
 void setOsReducedMotionForCheck (int value) { osReducedMotionOverride() = value; }
@@ -1300,7 +1300,7 @@ bool osReducedMotion()
     int animate = 1; // "Show animations in Windows" (Settings › Accessibility › Visual effects)
     if (lynxSystemParametersInfoW (0x1042 /* SPI_GETCLIENTAREAANIMATION */, 0, &animate, 0) != 0)
         return animate == 0;
-   #elif JUCE_MAC
+   #elif JUCE_MAC || JUCE_IOS
     return lynxMacReduceMotion(); // (issue #520: System Settings › Accessibility › Display › Reduce motion)
    #elif JUCE_LINUX || JUCE_BSD
     return linuxPortalReducedMotion(); // (issue #520)

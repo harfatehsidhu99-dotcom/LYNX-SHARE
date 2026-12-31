@@ -9,6 +9,7 @@
 #include "engine/Exporter.h"
 #include "ui/I18n.h"
 #include "engine/SafeWrite.h" // (rollup 0.1.32 step 6)
+#include "platform/Paths.h"
 
 namespace lynx
 {
@@ -138,7 +139,7 @@ void start (AudioEngine& engine, int channel, const autosample::Options& options
         return;
 
     const auto name = lynx::utf8text::toJuce (song.channels[(std::size_t) channel].name);
-    const auto root = juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile ("LYNX/Samples");
+    const auto root = platform::userFolder (juce::File::userMusicDirectory).getChildFile ("LYNX/Samples");
     root.createDirectory();
     const auto folder = root.getNonexistentChildFile (juce::File::createLegalFileName (name + " (sampled)"), {});
     folder.createDirectory();

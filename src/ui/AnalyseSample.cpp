@@ -15,6 +15,7 @@
 #include "engine/AudioEngine.h"
 #include "engine/PluginHost.h"
 #include "engine/SampleLibrary.h"
+#include "platform/ProgramStarts.h"
 #include "ui/AudioEditor.h"
 #include "ui/AudioToMidi.h"
 #include "ui/FileChoosers.h"
@@ -769,7 +770,9 @@ private:
                 return;
             if (! ready)
             {
-                safe->status.setText (downloader::trd ("This link needs the downloader (Settings › Downloader)."), juce::dontSendNotification);
+                safe->status.setText (platform::canStartPrograms ? downloader::trd ("This link needs the downloader (Settings › Downloader).")
+                                                                 : tr ("LYNX SHARE for iPad gets links to audio files and Internet Archive items. Download this page's audio in Safari, then open the file here."),
+                                      juce::dontSendNotification);
                 return;
             }
             safe->startToolFetch (url);

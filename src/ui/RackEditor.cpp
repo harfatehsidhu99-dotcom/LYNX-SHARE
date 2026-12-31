@@ -2717,7 +2717,7 @@ struct RackView::Impl
             const auto to = r != nullptr ? padAt (*r, e.getPosition()) : -1;
             const auto from = dragKey;
             dragKey = -1;
-#if JUCE_MAC
+#if JUCE_MAC || JUCE_IOS
             const auto copying = e.mods.isAltDown(); // (Live's copy-drag: Option on a Mac)
 #else
             const auto copying = e.mods.isCtrlDown();
@@ -3307,7 +3307,7 @@ struct RackView::Impl
             name = juce::String::fromUTF8 ("\xe2\x86\x93");
         else
             name = juce::String::charToString ((juce::juce_wchar) key);
-#if JUCE_MAC
+#if JUCE_MAC || JUCE_IOS
         const char* modifier = "Cmd+";
 #else
         const char* modifier = "Ctrl+";

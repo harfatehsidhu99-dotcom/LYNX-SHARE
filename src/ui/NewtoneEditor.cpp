@@ -9,6 +9,7 @@
 #include "engine/SafeWrite.h"
 #include "ui/WindowPlaces.h"
 #include "ui/FileChoosers.h"
+#include "ui/ExternalDrag.h"
 #include "ui/NewtoneEditor.h"
 
 #include <algorithm>
@@ -1221,7 +1222,7 @@ private:
         if (part)
             out = newtonefx::cropped (*out, timeSelA, timeSelB);
         const juce::File src (lynx::utf8text::toJuce (samplePath));
-        const auto folder = intoFolder != juce::File() ? intoFolder : juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile ("LYNX/Edits");
+        const auto folder = intoFolder != juce::File() ? intoFolder : platform::userFolder (juce::File::userMusicDirectory).getChildFile ("LYNX/Edits");
         folder.createDirectory();
         const auto title = src.getFileNameWithoutExtension().isNotEmpty() ? src.getFileNameWithoutExtension() : juce::String ("Dragged sample");
         const auto file = folder.getNonexistentChildFile (juce::File::createLegalFileName (title), ".wav");
@@ -1293,7 +1294,7 @@ private:
     juce::File saveBeside (const juce::String& ending) const
     {
         const auto src = platform::localFile (samplePath);
-        const auto folder = src.getParentDirectory().isDirectory() && src != juce::File() ? src.getParentDirectory() : juce::File::getSpecialLocation (juce::File::userMusicDirectory);
+        const auto folder = src.getParentDirectory().isDirectory() && src != juce::File() ? src.getParentDirectory() : platform::userFolder (juce::File::userMusicDirectory);
         const auto name = lynx::utf8text::toJuce (samplePath).replaceCharacter ('\\', '/').fromLastOccurrenceOf ("/", false, false).upToLastOccurrenceOf (".", false, false);
         return folder.getChildFile (juce::File::createLegalFileName (name.isNotEmpty() ? name : juce::String ("Sample")) + ending);
     }
@@ -2785,7 +2786,7 @@ private:
                               .getChildFile (juce::File::createLegalFileName (src.getFileNameWithoutExtension() + " (Newtone).wav"));
         file.getParentDirectory().createDirectory();
         if (writeWav (*out, file))
-            juce::DragAndDropContainer::performExternalDragDropOfFiles ({ file.getFullPathName() }, false, this);
+            externaldrag::dragFileOut (file, this);
     }
 
     void scrollBarMoved (juce::ScrollBar* bar, double start) override

@@ -332,6 +332,10 @@ public:
         macMenuBox.onChange = [this] { change ([&] { options.macMenuBar = macMenuBox.getSelectedId() - 1; }); };
         macMenuLabel.setVisible (modmap::hostOs() == modmap::Os::mac);
         macMenuBox.setVisible (modmap::hostOs() == modmap::Os::mac);
+       #if JUCE_IOS // (macOS's keys, but no menu bar outside the window)
+        macMenuLabel.setVisible (false);
+        macMenuBox.setVisible (false);
+       #endif
 
         styleLabel (wavesLabel, tr ("Waveform colors")); // (round 190qw, 190qx §2.1: the box picks colours)
         wavesBox.addItem (tr ("Clean (the clip color)"), 1);
@@ -395,7 +399,7 @@ public:
         toggle (backgroundSlow, tr ("Slower animation while LYNX SHARE is in the background (saves CPU)"), options.backgroundAnimationCap,
                 [this] (bool on) { options.backgroundAnimationCap = on; });
         add (backgroundSlow);
-       #if ! (JUCE_WINDOWS || JUCE_MAC)
+       #if ! (JUCE_WINDOWS || JUCE_MAC || JUCE_IOS)
         backgroundSlow.setVisible (false);
        #endif
         toggle (gpuRendering, tr ("Draw with the GPU (Direct2D). Turn off if LYNX SHARE crashes in the graphics driver or the screen flickers"),
@@ -974,7 +978,7 @@ private:
         reduceMotionBox.setBounds (r.row (reduceMotionLabel, 220)); // (issue #520)
         animationBox.setBounds (r.row (animationLabel, 180));
         animationNote.setBounds (r.indentedNote (animationNote, 32).translated (0, -3)); // (round 190oj WG-3)
-       #if JUCE_WINDOWS || JUCE_MAC
+       #if JUCE_WINDOWS || JUCE_MAC || JUCE_IOS
         backgroundSlow.setBounds (r.full (24)); // (round 190zh)
        #endif
        #if JUCE_WINDOWS
@@ -2202,6 +2206,8 @@ private:
     // The driver types with what they mean (JUCE's type names stay the identity in the saved setup).
     static juce::String driverDisplayName (const juce::String& typeName)
     {
+        if (typeName == "iOS Audio") // (JUCE's name on the iPad)
+            return "Core Audio";
         switch (prefs::driverKind (typeName.toStdString()))
         {
             case prefs::DriverKind::wasapiShared:     return tr ("Windows Audio (shared)");
@@ -2224,6 +2230,8 @@ private:
     {
         const auto rate = device != nullptr && device->getCurrentSampleRate() > 0 ? device->getCurrentSampleRate() : 48000.0;
         const auto period = device != nullptr ? device->getDefaultBufferSize() : 0;
+        if (typeName == "iOS Audio")
+            return tr ("iPadOS's own audio system, with the iPad's speakers and microphone, headphones and USB audio interfaces.");
         switch (prefs::driverKind (typeName.toStdString()))
         {
             case prefs::DriverKind::wasapiShared:

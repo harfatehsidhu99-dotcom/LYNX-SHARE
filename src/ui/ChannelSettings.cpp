@@ -91,6 +91,7 @@
 #include "ui/GeneratorPresetMenu.h"
 #include "ui/ControllerEditors.h"
 #include "ui/HintBar.h"
+#include "ui/ExternalDrag.h"
 #include "ui/MidiClipboard.h"
 #include "ui/PianoRollComponent.h"
 #include "engine/MidiFileIo.h"
@@ -5736,7 +5737,7 @@ private:
             if (auto* container = juce::DragAndDropContainer::findParentDragContainerFor (e.eventComponent))
                 container->startDragging (juce::String (BrowserComponent::dragDescription) + "|" + file.getFullPathName(), e.eventComponent);
             else
-                juce::DragAndDropContainer::performExternalDragDropOfFiles ({ file.getFullPathName() }, false, e.eventComponent);
+                externaldrag::dragFileOut (file, e.eventComponent);
         }
     };
     SampleDragOut waveDrag;

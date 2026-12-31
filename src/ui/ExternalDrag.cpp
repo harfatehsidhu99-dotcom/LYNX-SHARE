@@ -129,7 +129,26 @@ bool shouldDropFiles (const juce::DragAndDropTarget::SourceDetails& details, con
 {
     files = filesOf (details.description, song);
     canMoveFiles = false; // (a drop elsewhere copies: LYNX's files stay where they are)
+   #if JUCE_IOS
+    files.clear(); // (JUCE has no file drag on iPadOS: it would only end LYNX's own)
+   #endif
     return ! files.isEmpty();
+}
+
+void dragFileOut (const juce::File& file, juce::Component* from)
+{
+#if JUCE_IOS
+    auto sheet = std::make_shared<juce::ScopedMessageBox>(); // (open for as long as this lives)
+    *sheet = juce::ContentSharer::shareFilesScoped (juce::Array<juce::URL> { juce::URL (file) },
+                                                    [sheet] (bool, const juce::String& error) {
+                                                        if (error.isNotEmpty())
+                                                            juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, "LYNX SHARE", error);
+                                                        juce::MessageManager::callAsync ([sheet] { *sheet = juce::ScopedMessageBox(); });
+                                                    },
+                                                    from);
+#else
+    juce::DragAndDropContainer::performExternalDragDropOfFiles ({ file.getFullPathName() }, false, from);
+#endif
 }
 
 void install()

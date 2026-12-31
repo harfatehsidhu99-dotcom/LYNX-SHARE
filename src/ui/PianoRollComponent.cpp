@@ -6834,7 +6834,7 @@ bool PianoRollComponent::runAction (const std::string& id)
     {
         const auto& song = engine.getSong();
         const auto name = lynx::utf8text::toJuce (song.activePattern().name);
-        chooser = lynx::ui::makeFileChooser (tr ("Export MIDI"), juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile (name + ".mid"),
+        chooser = lynx::ui::makeFileChooser (tr ("Export MIDI"), platform::userFolder (juce::File::userMusicDirectory).getChildFile (name + ".mid"),
                                                        "*.mid");
         lynx::ui::launchChooser (chooser, juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::warnAboutOverwriting,
                               [safe = juce::Component::SafePointer<PianoRollComponent> (this)] (const juce::FileChooser& fc) {
@@ -6855,7 +6855,7 @@ bool PianoRollComponent::runAction (const std::string& id)
         auto name = channel >= 0 && channel < (int) song.channels.size() ? lynx::utf8text::toJuce (song.channels[(std::size_t) channel].name)
                                                                         : juce::String ("Score");
         chooser = lynx::ui::makeFileChooser (tr ("Save score as"),
-                                                       juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile (juce::File::createLegalFileName (name) + ".fsc"),
+                                                       platform::userFolder (juce::File::userMusicDirectory).getChildFile (juce::File::createLegalFileName (name) + ".fsc"),
                                                        "*.fsc;*.mid");
         lynx::ui::launchChooser (chooser, juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::warnAboutOverwriting,
                               [safe = juce::Component::SafePointer<PianoRollComponent> (this)] (const juce::FileChooser& fc) {

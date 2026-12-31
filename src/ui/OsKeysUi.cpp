@@ -84,7 +84,7 @@ oskeys::Raw rawOf (const juce::KeyPress& key)
     r.key = chord.key;
     r.shift = mods.isShiftDown();
     r.alt = mods.isAltDown();
-#if JUCE_MAC
+#if JUCE_MAC || JUCE_IOS
     r.command = mods.isCommandDown();
     r.control = mods.isCtrlDown();
 #else
@@ -193,5 +193,21 @@ bool installMacKeyMonitor()
 bool macKeyMonitorInstalled() noexcept
 {
     return macMonitorOn;
+}
+
+bool takeInWindow (const juce::KeyPress& key)
+{
+#if JUCE_IOS
+    using J = oskeys::Job;
+    const auto raw = rawOf (key);
+    const auto* r = oskeys::reserved (raw, oskeys::keymapPlatform());
+    if (r == nullptr || (r->job != J::closeWindow && r->job != J::closeAllWindows && r->job != J::quit))
+        return false; // (hide, minimise, full screen: iPadOS's own)
+    juce::MessageManager::callAsync ([raw] { takeMacKey (raw); });
+    return true;
+#else
+    juce::ignoreUnused (key);
+    return false;
+#endif
 }
 } // namespace lynx::oskeysui

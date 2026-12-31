@@ -666,7 +666,7 @@ public:
     // self-test paint190zoB, src/Paint190zoBCheck.inc)
     // (macOS: off. There CoreGraphics' clipped redraw of Crest Compressor's live area differed from the whole paint by a
     // few edge pixels in CI's paint190zoB; the shortcuts stay on where the check proves them pixel-exact: round 190zo)
-   #if JUCE_MAC
+   #if JUCE_MAC || JUCE_IOS // (iPad: CoreGraphics too)
     static inline bool paintShortcuts = false;
    #else
     static inline bool paintShortcuts = true;

@@ -2476,7 +2476,7 @@ private:
     {
         const auto& song = target.engine->getSong();
         const auto title = song.info.title.empty() ? juce::String ("LYNX SHARE video") : lynx::utf8text::toJuce (song.info.title);
-        const auto start = juce::File::getSpecialLocation (juce::File::userMoviesDirectory).getChildFile (juce::File::createLegalFileName (title)
+        const auto start = platform::userFolder (juce::File::userMoviesDirectory).getChildFile (juce::File::createLegalFileName (title)
                                                                                                          + (ffmpeg.existsAsFile() ? ".mp4" : ""));
         chooser = lynx::ui::makeFileChooser (tr ("Export video"), start, ffmpeg.existsAsFile() ? "*.mp4" : "*");
         juce::Component::SafePointer<VideoExportPanel> safe (this);

@@ -79,13 +79,7 @@ jobs:
         run: ipad/scripts/build.sh objects "$RUNNER_TEMP/juce/modules"
       - name: Ported folders of the app # (grows with the phases)
         if: ${{ !cancelled() }}
-        run: ipad/scripts/build.sh objects src/platform src/engine
-      - name: Files of phase 3 # (they also need phases 4 to 6: their errors are listed, not held against the run)
-        if: ${{ !cancelled() }}
-        continue-on-error: true
-        run: >-
-          ipad/scripts/build.sh objects src/engine/PluginSandbox.cpp src/engine/PluginHost.cpp src/ui/PluginThumbs.cpp
-          src/ui/VideoMedia.cpp src/ui/VideoMediaMac.mm src/ui/PluginManager.cpp
+        run: ipad/scripts/build.sh objects src/platform src/engine src/ui
       - uses: actions/cache/save@v4
         if: always()
         with:

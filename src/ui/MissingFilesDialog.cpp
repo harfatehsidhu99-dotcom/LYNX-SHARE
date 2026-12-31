@@ -89,7 +89,7 @@ private:
 void runSearch (SearchJob& job, const std::vector<MissingFile>& missing, const juce::StringArray& folders)
 {
     auto list = [&job] (const std::string& folder, const std::function<bool (const std::string&, bool)>& onEntry) {
-       #if JUCE_MAC
+       #if JUCE_MAC || JUCE_IOS
         // not JUCE's iterator on macOS: one name NSString rejects would end the app (issue #42)
         const juce::File dir (u8 (folder));
         for (const auto& name : search::listFolderNames (folder))

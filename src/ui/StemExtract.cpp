@@ -39,7 +39,7 @@ juce::File modelFolder()
         return platform::settingsFile ("models"); // (a test profile keeps everything inside it)
    #if JUCE_WINDOWS
     return juce::File::getSpecialLocation (juce::File::windowsLocalAppData).getChildFile ("LYNX").getChildFile ("models");
-   #elif JUCE_MAC
+   #elif JUCE_MAC || JUCE_IOS
     return platform::settingsFile ("models"); // ~/Library/Application Support/LYNX (Caches may be purged)
    #else
     const auto xdg = juce::SystemStats::getEnvironmentVariable ("XDG_DATA_HOME", {});
@@ -64,6 +64,8 @@ juce::String runtimeLoadError()
     return tr ("ONNX Runtime could not be loaded. Stem extraction needs macOS 13.4 or newer.");
    #elif JUCE_WINDOWS
     return tr ("ONNX Runtime could not be loaded. Install the Microsoft Visual C++ Redistributable (x64) from https://aka.ms/vs/17/release/vc_redist.x64.exe and try again.");
+   #elif JUCE_IOS
+    return tr ("ONNX Runtime could not be loaded.");
    #else
     return tr ("ONNX Runtime could not be loaded. Stem extraction needs the system's libstdc++.");
    #endif

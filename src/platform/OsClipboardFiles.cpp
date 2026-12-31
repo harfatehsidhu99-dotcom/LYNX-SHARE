@@ -36,10 +36,14 @@ extern ::Window juce_messageWindowHandle; // (JUCE's own clipboard requests use 
 
 namespace lynx::osclip
 {
-#if JUCE_MAC
-// platform/OsClipboardFilesMac.mm
+#if JUCE_MAC || JUCE_IOS
+// platform/OsClipboardFilesMac.mm, iPad: OsClipboardFilesIos.mm
 juce::StringArray macPasteboardFiles();
 juce::String macPasteboardChangeCount();
+#endif
+#if JUCE_IOS
+bool iosPasteboardHasFiles(); // (their kinds only, without asking the user)
+bool iosPasteboardHasText();
 #endif
 
 namespace
@@ -203,7 +207,7 @@ juce::StringArray readSystemFiles()
         juce::Thread::sleep (10);
     }
     return out;
-#elif JUCE_MAC
+#elif JUCE_MAC || JUCE_IOS
     return macPasteboardFiles();
 #elif JUCE_LINUX || JUCE_BSD
     return readX11 (true).files;
@@ -230,9 +234,29 @@ juce::StringArray files()
     if (! mayRead())
         return {};
     auto found = existingOnly (readSystemFiles());
+#if ! JUCE_IOS // (iPad: a path from another app leads nowhere, and reading its text makes iPadOS ask the user)
     if (found.isEmpty())
         found = existingOnly (filesOfText (juce::SystemClipboard::getTextFromClipboard()));
+#endif
     return found;
+}
+
+bool hasFiles()
+{
+#if JUCE_IOS
+    if (! state().provider)
+        return mayRead() && iosPasteboardHasFiles();
+#endif
+    return ! files().isEmpty();
+}
+
+bool hasText()
+{
+#if JUCE_IOS
+    return iosPasteboardHasText();
+#else
+    return juce::SystemClipboard::getTextFromClipboard().isNotEmpty();
+#endif
 }
 
 juce::String changeToken()
@@ -246,7 +270,7 @@ juce::String changeToken()
         return {};
 #if JUCE_WINDOWS
     return juce::String ((juce::int64) GetClipboardSequenceNumber());
-#elif JUCE_MAC
+#elif JUCE_MAC || JUCE_IOS
     return macPasteboardChangeCount();
 #elif JUCE_LINUX || JUCE_BSD
     // (the owner and its file list: a file manager that keeps the selection across copies is told apart by the list;
@@ -271,6 +295,11 @@ juce::StringArray filesToPaste (bool lynxHasContent, const std::function<bool (c
 {
     if (! ospaste::enabled)
         return {};
+#if JUCE_IOS
+    // LYNX's own copy is the newer one: the same answer without reading, which would ask the user and copy the files
+    if (lynxHasContent && state().ownCopyNoted && changeToken() == state().tokenAtOwnCopy)
+        return {};
+#endif
     auto found = files();
     if (accepts)
     {

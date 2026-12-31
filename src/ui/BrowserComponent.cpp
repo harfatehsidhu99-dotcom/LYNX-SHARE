@@ -138,7 +138,7 @@ constexpr int maxSimilar = 100; // "Find similar samples" lists the nearest 100
 
 juce::Array<juce::File> childrenOf (const juce::File& folder)
 {
-   #if JUCE_MAC
+   #if JUCE_MAC || JUCE_IOS
     // JUCE's macOS iterator makes an NSURL of every entry to read its hidden flag, and a name NSString rejects
     // throws an Objective-C exception that ends the app (issue #42). readdir has no such step; names that are
     // not valid UTF-8 are skipped, the rest precomposed like JUCE does.
@@ -3044,7 +3044,7 @@ private:
         }
 
         auto list = [] (const juce::File& folder, juce::Array<juce::File>& folders, juce::Array<juce::File>& files) {
-           #if JUCE_MAC
+           #if JUCE_MAC || JUCE_IOS
             // not JUCE's iterator on macOS: one name NSString rejects would end the app as the folder opens (issue #42)
             for (const auto& c : childrenOf (folder))
                 (c.isDirectory() ? folders : files).add (c);
@@ -6631,7 +6631,7 @@ void BrowserComponent::changeListenerCallback (juce::ChangeBroadcaster* source)
 
 void BrowserComponent::addUserFolder()
 {
-    chooser = lynx::ui::makeFileChooser (tr ("Add a folder to the Browser"), juce::File::getSpecialLocation (juce::File::userMusicDirectory));
+    chooser = lynx::ui::makeFileChooser (tr ("Add a folder to the Browser"), platform::userFolder (juce::File::userMusicDirectory));
     lynx::ui::launchChooser (chooser, juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories, [this] (const juce::FileChooser& fc) {
         const auto folder = fc.getResult();
         if (! folder.isDirectory())

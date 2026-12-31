@@ -4166,6 +4166,8 @@ ui::Hint SaveStatus::hintAt (juce::Point<int>)
  #include <tlhelp32.h>
 #elif JUCE_LINUX
  #include <unistd.h> // getpid (round 190yf)
+#elif JUCE_IOS
+ #include <mach/mach.h>
 #endif
 
 std::int64_t lynx::toolbar::PerformanceMeter::processPrivateBytes()
@@ -4225,6 +4227,11 @@ std::int64_t lynx::toolbar::PerformanceMeter::processMemoryBytes()
     // resident pages, from /proc
     const auto fields = juce::StringArray::fromTokens (juce::File ("/proc/self/statm").loadFileAsString(), " ", "");
     return fields.size() > 1 ? (std::int64_t) fields[1].getLargeIntValue() * 4096 : 0;
+#elif JUCE_IOS
+    // the memory footprint: what iPadOS holds against the app's limit
+    task_vm_info_data_t info {};
+    mach_msg_type_number_t count = TASK_VM_INFO_COUNT;
+    return task_info (mach_task_self(), TASK_VM_INFO, (task_info_t) &info, &count) == KERN_SUCCESS ? (std::int64_t) info.phys_footprint : 0;
 #else
     return 0;
 #endif

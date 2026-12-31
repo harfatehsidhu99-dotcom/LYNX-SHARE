@@ -987,7 +987,7 @@ public:
         demo.format = exportopts::Format::mp3;
         presets = exportopts::withPreset (exportopts::withPreset ({}, { "Stems for mixing", stems }), { "MP3 demo", demo });
         lastExport.options = demo;
-        lastExport.file = juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile ("Exports").getChildFile ("Song.mp3").getFullPathName().toStdString();
+        lastExport.file = platform::userFolder (juce::File::userMusicDirectory).getChildFile ("Exports").getChildFile ("Song.mp3").getFullPathName().toStdString();
         snapshotLast = true;
         options = stems;
         fillPresets ("Stems for mixing");
@@ -1681,7 +1681,7 @@ private:
             return trackFolder != juce::File() ? trackFolder : engine.getRecordingFolder();
         return lastFolder.isDirectory() ? lastFolder
                : suggestedFolder.isDirectory() ? suggestedFolder
-                                               : juce::File::getSpecialLocation (juce::File::userMusicDirectory);
+                                               : platform::userFolder (juce::File::userMusicDirectory);
     }
 
     // `format`: whose values the wildcards that depend on the format get ($bitdepth, $format; issue #483, round 191m:
@@ -2453,7 +2453,7 @@ void bounceInsertToAudio (AudioEngine& engine, int track)
 
     // round 190jx: FL renders with the plugin instances that play, playback stopped (the hold, before the job)
     auto liveHold = LiveExportHold::open (engine);
-    auto render = makeInsertRender (engine, track, juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile ("LYNX/Renders"));
+    auto render = makeInsertRender (engine, track, platform::userFolder (juce::File::userMusicDirectory).getChildFile ("LYNX/Renders"));
     auto* engineRef = &engine;
     auto rendered = std::make_shared<bool> (false);
     auto* thread = new ExportThread (std::move (render.job), render.file, [rendered] (bool ok) { *rendered = ok; }, tr ("Rendering insert to audio..."));
@@ -2915,7 +2915,7 @@ namespace
 // FL's default render folder (FUN_011bf050): LYNX renders into Music/LYNX/Renders
 juce::File renderFolder()
 {
-    const auto folder = juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile ("LYNX/Renders");
+    const auto folder = platform::userFolder (juce::File::userMusicDirectory).getChildFile ("LYNX/Renders");
     folder.createDirectory();
     return folder;
 }
@@ -3697,7 +3697,7 @@ void exportAudioQuick (AudioEngine& engine, const juce::File& suggestedFolder, c
     static std::unique_ptr<juce::FileChooser> chooser;
     const auto folder = lastQuickFolder.isDirectory() ? lastQuickFolder
                         : suggestedFolder.isDirectory() ? suggestedFolder
-                                                        : juce::File::getSpecialLocation (juce::File::userMusicDirectory);
+                                                        : platform::userFolder (juce::File::userMusicDirectory);
     const auto extension = juce::String (exportopts::extension ((exportopts::Format) format));
     const auto name = suggestedName.isNotEmpty() ? suggestedName : juce::String ("LYNX SHARE");
     chooser = lynx::ui::makeFileChooser (tr ("Save the song as a file"), folder.getChildFile (name + extension), "*" + extension);

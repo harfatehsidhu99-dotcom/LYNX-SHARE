@@ -18,7 +18,7 @@ const char* osName()
 {
    #if JUCE_WINDOWS
     return "windows";
-   #elif JUCE_MAC
+   #elif JUCE_MAC || JUCE_IOS // (Core Audio on both)
     return "macos";
    #else
     return "linux";

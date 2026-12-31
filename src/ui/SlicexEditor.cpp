@@ -2473,7 +2473,7 @@ public:
             return false;
         // the joined sample becomes the deck's file (LYNX/Edits, as Edison's edits), its regions in its cue points; the
         // regions kept their settings, the added ones get the defaults
-        const auto folder = juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile ("LYNX/Edits");
+        const auto folder = platform::userFolder (juce::File::userMusicDirectory).getChildFile ("LYNX/Edits");
         folder.createDirectory();
         const auto base = juce::File (lynx::utf8text::toJuce (paths[(std::size_t) deck])).getFileNameWithoutExtension();
         const auto file = folder.getNonexistentChildFile ((base.isNotEmpty() ? base : juce::String ("Slicex")) + " (appended)", ".wav");

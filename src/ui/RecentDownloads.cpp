@@ -40,7 +40,7 @@ juce::File osDownloadsFolder()
     if (found != juce::File())
         return found;
     return home.getChildFile ("Downloads");
-   #elif JUCE_MAC
+   #elif JUCE_MAC || JUCE_IOS // (iPad: no such folder in the app's container, so only LYNX's own is listed)
     return home.getChildFile ("Downloads");
    #else
     auto config = juce::SystemStats::getEnvironmentVariable ("XDG_CONFIG_HOME", {});

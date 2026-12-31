@@ -3523,7 +3523,7 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
         std::string osAction;
         switch (oskeysui::route (key, keyMap, &osAction))
         {
-            case oskeysui::Route::toSystem: return false;
+            case oskeysui::Route::toSystem: return oskeysui::takeInWindow (key);
             case oskeysui::Route::toAction: return runAction (osAction);
             case oskeysui::Route::normal: break;
         }
@@ -3952,7 +3952,7 @@ bool MainComponent::keyFromSecondaryWindow (const juce::KeyPress& key)
         std::string osAction;
         switch (oskeysui::route (key, keyMap, &osAction))
         {
-            case oskeysui::Route::toSystem: return false;
+            case oskeysui::Route::toSystem: return oskeysui::takeInWindow (key);
             case oskeysui::Route::toAction: return osAction != "file.exit" && runAction (osAction);
             case oskeysui::Route::normal: break;
         }
@@ -14602,7 +14602,7 @@ void MainComponent::exportForOtherApps()
 
 void MainComponent::importMidiFile()
 {
-    const auto folder = currentFile.existsAsFile() ? currentFile.getParentDirectory() : juce::File::getSpecialLocation (juce::File::userMusicDirectory);
+    const auto folder = currentFile.existsAsFile() ? currentFile.getParentDirectory() : platform::userFolder (juce::File::userMusicDirectory);
     fileChooser = lynx::ui::makeFileChooser (tr ("Import MIDI file"), folder, "*.mid;*.midi");
     juce::Component::SafePointer<MainComponent> safe (this);
     lynx::ui::launchChooser (fileChooser, juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [safe] (const juce::FileChooser& fc) {
@@ -14635,7 +14635,7 @@ void MainComponent::importMidiFileWithWindow (const juce::File& file)
 
 void MainComponent::importAudioFile()
 {
-    const auto folder = currentFile.existsAsFile() ? currentFile.getParentDirectory() : juce::File::getSpecialLocation (juce::File::userMusicDirectory);
+    const auto folder = currentFile.existsAsFile() ? currentFile.getParentDirectory() : platform::userFolder (juce::File::userMusicDirectory);
     fileChooser = lynx::ui::makeFileChooser (tr ("Import audio file"), folder, engine.getSampleLibrary().wildcard());
     juce::Component::SafePointer<MainComponent> safe (this);
     lynx::ui::launchChooser (fileChooser,
@@ -14654,7 +14654,7 @@ void MainComponent::importAudioFile()
 
 void MainComponent::importTracksFromProject()
 {
-    const auto folder = currentFile.existsAsFile() ? currentFile.getParentDirectory() : juce::File::getSpecialLocation (juce::File::userMusicDirectory);
+    const auto folder = currentFile.existsAsFile() ? currentFile.getParentDirectory() : platform::userFolder (juce::File::userMusicDirectory);
     fileChooser = lynx::ui::makeFileChooser (tr ("Import tracks from another project"), folder,
                                              juce::String ("*") + ProjectFile::extension
                                                  + ";*.flp;*.als;*.flm;*.songtmpl;*.band;projectData;ProjectData;*.blx;*.dawproject;*.mod;*.xm;*.s3m;*.it;*.mmp;*.mmpz"
@@ -16516,7 +16516,11 @@ std::optional<juce::KeyPress> MainComponent::keyForShortcutText (const juce::Str
 
 void MainComponent::applyMacMenu (bool install)
 {
+   #if JUCE_IOS
+    const auto os = modmap::Os::linuxOs; // (iPad: macOS's keys, but no menu bar of the system's: the window's row stays)
+   #else
     const auto os = modmap::hostOs();
+   #endif
     const auto mode = macmenu::mode();
     chordOfShortcutText.clear(); // (the key map may have changed)
     if (appleMenuItems.getNumItems() == 0)

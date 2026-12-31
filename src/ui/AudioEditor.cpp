@@ -2629,7 +2629,7 @@ public:
             }
         if (doc.hasLoop() && doc.loopStart >= range.start && doc.loopEnd <= range.end)
             ae::setLoop (part, { doc.loopStart - range.start, doc.loopEnd - range.start });
-        const auto folder = juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile ("LYNX/Edits");
+        const auto folder = platform::userFolder (juce::File::userMusicDirectory).getChildFile ("LYNX/Edits");
         folder.createDirectory();
         const auto whole = range.start == 0 && range.end == doc.audio.frames();
         const auto file = folder.getNonexistentChildFile (safeTitle() + (whole ? " (edit)" : " (part)"), ".wav");
@@ -4934,7 +4934,7 @@ private:
     // key on the path, so nothing stale is ever shown)
     juce::File writeEditFile()
     {
-        const auto folder = juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile ("LYNX/Edits");
+        const auto folder = platform::userFolder (juce::File::userMusicDirectory).getChildFile ("LYNX/Edits");
         folder.createDirectory();
         const auto file = folder.getNonexistentChildFile (safeTitle() + " (edit)", ".wav");
         if (! writeWav (file, bits))
@@ -4959,7 +4959,7 @@ private:
         if (doc.audio.empty())
             return;
         auto start = lastFile.existsAsFile() ? lastFile.getSiblingFile (safeTitle() + ".wav")
-                                             : juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile (safeTitle() + ".wav");
+                                             : platform::userFolder (juce::File::userMusicDirectory).getChildFile (safeTitle() + ".wav");
         chooser = lynx::ui::makeFileChooser (tr ("Save as WAV"), start, "*.wav");
         juce::Component::SafePointer<AudioEditor> self (this);
         lynx::ui::launchChooser (chooser, juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::warnAboutOverwriting,
@@ -5026,7 +5026,7 @@ private:
             setStatus (tr ("No regions or markers to export"), true);
             return;
         }
-        chooser = lynx::ui::makeFileChooser (tr ("Export regions to a folder"), juce::File::getSpecialLocation (juce::File::userMusicDirectory));
+        chooser = lynx::ui::makeFileChooser (tr ("Export regions to a folder"), platform::userFolder (juce::File::userMusicDirectory));
         juce::Component::SafePointer<AudioEditor> self (this);
         lynx::ui::launchChooser (chooser, juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories,
                               [self, parts, names] (const juce::FileChooser& fc) {
@@ -5101,7 +5101,7 @@ private:
         part.title = doc.title;
         if (doc.hasLoop() && doc.loopStart >= range.start && doc.loopEnd <= range.end)
             ae::setLoop (part, { doc.loopStart - range.start, doc.loopEnd - range.start });
-        const auto folder = juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile ("LYNX/Edits");
+        const auto folder = platform::userFolder (juce::File::userMusicDirectory).getChildFile ("LYNX/Edits");
         folder.createDirectory();
         const auto file = folder.getNonexistentChildFile (safeTitle() + " (part)", ".wav");
         const auto bytes = ae::encodeWav (part, bits);

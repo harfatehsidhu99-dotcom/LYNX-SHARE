@@ -36,7 +36,11 @@ std::optional<crossclipboard::Envelope> waiting (crossclipboard::Kind kind)
 {
     if (! enabled())
         return std::nullopt;
+   #if JUCE_IOS
+    const juce::String text; // (iPad: one window. Its last copy, from before a restart too, is in latestFile: reading another app's makes iPadOS ask the user, at every menu with Paste)
+   #else
     const auto text = juce::SystemClipboard::getTextFromClipboard();
+   #endif
     auto envelope = crossclipboard::envelopeOf (text);
     if (! envelope && text.isEmpty())
         envelope = crossclipboard::envelopeOf (latestFile().loadFileAsString());

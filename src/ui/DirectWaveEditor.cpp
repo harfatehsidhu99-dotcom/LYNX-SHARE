@@ -17,6 +17,7 @@
 #include "core/Song.h"
 #include "engine/AudioEngine.h"
 #include "engine/SampleLibrary.h"
+#include "platform/Paths.h"
 #include "ui/I18n.h"
 #include "ui/SamplerImportUi.h"
 #include "ui/Theme.h"
@@ -1515,7 +1516,7 @@ private:
         const juce::File packs (lynx::utf8text::toJuce (resolveFlPath ("%FLStudioFactoryData%\\Data\\Patches\\Packs", roots)));
         if (juce::File::isAbsolutePath (packs.getFullPathName()) && packs.isDirectory())
             return packs;
-        return juce::File::getSpecialLocation (juce::File::userMusicDirectory);
+        return platform::userFolder (juce::File::userMusicDirectory);
     }
 
     bool saveProgramTo (const juce::File& file)

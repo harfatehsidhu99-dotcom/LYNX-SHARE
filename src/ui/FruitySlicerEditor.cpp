@@ -18,6 +18,7 @@
 #include "core/Song.h"
 #include "engine/AudioEngine.h"
 #include "engine/SampleLibrary.h"
+#include "platform/Paths.h"
 #include "ui/FrameTicker.h"
 #include "core/AudioEdit.h"
 #include "ui/AudioClipboard.h"
@@ -690,7 +691,7 @@ private:
                         container = dynamic_cast<juce::DragAndDropContainer*> (c);
         if (container == nullptr)
             return;
-        const auto folder = juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile ("LYNX/Edits");
+        const auto folder = platform::userFolder (juce::File::userMusicDirectory).getChildFile ("LYNX/Edits");
         folder.createDirectory();
         const auto base = samplePath.empty() ? juce::String ("Slice") : fileName (samplePath).upToLastOccurrenceOf (".", false, false);
         const auto file = folder.getNonexistentChildFile (base + " (slice " + juce::String (selected + 1) + ")", ".wav");

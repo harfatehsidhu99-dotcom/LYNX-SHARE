@@ -1468,7 +1468,7 @@ private:
 
     void chooseSound()
     {
-        chooser = lynx::ui::makeFileChooser (tr ("Startup sound"), juce::File::getSpecialLocation (juce::File::userMusicDirectory),
+        chooser = lynx::ui::makeFileChooser (tr ("Startup sound"), platform::userFolder (juce::File::userMusicDirectory),
                                                        "*.wav;*.aif;*.aiff;*.flac;*.ogg;*.mp3");
         juce::Component::SafePointer<ThemePage> safe (this);
         lynx::ui::launchChooser (chooser, juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [safe] (const juce::FileChooser& fc) {

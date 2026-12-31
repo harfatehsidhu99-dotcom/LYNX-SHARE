@@ -19,6 +19,7 @@
 #include "core/MidiImport.h"
 #include "engine/FlStudio.h"
 #include "engine/MidiFileIo.h"
+#include "platform/Paths.h"
 #include "core/PianoRollTools.h"
 #include "ui/FileChoosers.h"
 #include "ui/AutomationUi.h"
@@ -1100,7 +1101,7 @@ private:
     {
         const auto name = describeAutomationTarget (engine, target);
         chooser = lynx::ui::makeFileChooser (tr ("Save automation as"),
-                                             juce::File::getSpecialLocation (juce::File::userMusicDirectory)
+                                             platform::userFolder (juce::File::userMusicDirectory)
                                                  .getChildFile (juce::File::createLegalFileName (name) + ".fsc"),
                                              "*.fsc");
         lynx::ui::launchChooser (chooser, juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::warnAboutOverwriting,

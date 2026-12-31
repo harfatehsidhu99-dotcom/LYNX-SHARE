@@ -34,6 +34,8 @@ juce::String runtimeLoadError()
     return tr ("ONNX Runtime could not be loaded. Converting to MIDI needs macOS 13.4 or newer.");
    #elif JUCE_WINDOWS
     return tr ("ONNX Runtime could not be loaded. Install the Microsoft Visual C++ Redistributable (x64) from https://aka.ms/vs/17/release/vc_redist.x64.exe and try again.");
+   #elif JUCE_IOS
+    return tr ("ONNX Runtime could not be loaded.");
    #else
     return tr ("ONNX Runtime could not be loaded. Converting to MIDI needs the system's libstdc++.");
    #endif

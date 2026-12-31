@@ -47,6 +47,10 @@ juce::StringArray filesOf (const juce::var& description, const Song* song);
 // the drag's files, copied (never moved).
 bool shouldDropFiles (const juce::DragAndDropTarget::SourceDetails& details, const Song* song, juce::StringArray& files, bool& canMoveFiles);
 
+// Hands `file` to the system from a press that has become a drag: its file drag; iPad: the share sheet (save to Files, send
+// to another app), as JUCE has no file drag there. `from`: the component dragged from.
+void dragFileOut (const juce::File& file, juce::Component* from);
+
 // Sets JUCE's `lynxExternalDropAtHook` (fix 35) to placeAt(): outside LYNX the drag becomes the system's file drag,
 // over a plugin's editor after 300 ms, elsewhere after JUCE's 700 ms. Message thread; safe to call again.
 void install();
