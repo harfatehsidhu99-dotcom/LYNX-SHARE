@@ -677,7 +677,7 @@ void LynxDeviceManager::createAudioDeviceTypes (juce::OwnedArray<juce::AudioIODe
     addPlatformTypes (types);
     // round 190rp (crash group G1): an ASIO driver that never returns from its open hung LYNX at every start. Round 190yw
     // (ledger F-deviceSetup): every type's devices are made and opened with the time limit, Windows Audio (WASAPI) and
-    // DirectSound too, but JACK, PipeWire and CoreAudio (core/DeviceGuardRules.h)
+    // DirectSound too, but JACK, PipeWire, CoreAudio and iOS Audio (core/DeviceGuardRules.h)
     for (int i = 0; i < types.size(); ++i)
         if (deviceguard::rules::covers (types[i]->getTypeName().toStdString()))
         {

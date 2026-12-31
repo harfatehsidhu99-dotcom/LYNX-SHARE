@@ -11,7 +11,9 @@
 //     issue #359) and its own server time-out;
 //   - PipeWire: LYNX's own client (engine/PipeWireDevice.cpp) already waits with time limits of its own;
 //   - CoreAudio: its device registers HAL property listeners and timers when it is made; making it on a worker is not
-//     tested on a Mac yet, and no macOS hang at device open was reported (0.1.31 - 0.1.34).
+//     tested on a Mac yet, and no macOS hang at device open was reported (0.1.31 - 0.1.34);
+//   - iOS Audio (the iPad port): opening it tells JUCE's device manager at once that its rates and sizes changed, and
+//     that belongs on the message thread.
 // The three field hangs the audit listed under "device open" (0.1.32 LYNX.exe+0x3a5662 and +0x2262f98, 0.1.33
 // +0x1734f9, Windows Audio) were not inside the open: each report's stack was taken later (GetWindowPlacement,
 // PrintWindow, the idle message loop) and the audit tool cut the breadcrumbs at the first stall instead of the
@@ -33,7 +35,8 @@ constexpr int timeoutFrom (int setting) noexcept
 // is this device type (JUCE's type name) made and opened behind the time limit?
 constexpr bool covers (std::string_view typeName) noexcept
 {
-    return ! typeName.empty() && typeName != "JACK" && typeName != "PipeWire" && typeName != "CoreAudio";
+    return ! typeName.empty() && typeName != "JACK" && typeName != "PipeWire" && typeName != "CoreAudio"
+           && typeName != "iOS Audio";
 }
 
 // Windows: the COM apartment the worker that makes and opens a device of this type joins first. WASAPI makes its

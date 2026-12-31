@@ -2130,8 +2130,10 @@ void ClapPluginFormat::setTeardownWaitMs (int ms) { ClapLife::pending().waitMs.s
 void addPluginFormats (juce::AudioPluginFormatManager& manager)
 {
     manager.addDefaultFormats();
+   #if ! defined(LYNX_IPAD) // (iPadOS loads no code from files: AUv3, from the line above, and JSFX)
     manager.addFormat (new ClapPluginFormat());
     manager.addFormat (new Vst2PluginFormat());
+   #endif
     manager.addFormat (new JsfxPluginFormat()); // (round 190pj, issue #241)
 }
 

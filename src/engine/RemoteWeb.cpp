@@ -21,7 +21,7 @@
 #include "engine/RemoteOsc.h"
 #include "ui/I18n.h"
 
-#if JUCE_MAC || JUCE_LINUX || JUCE_BSD
+#if JUCE_MAC || JUCE_IOS || JUCE_LINUX || JUCE_BSD
  #include <cerrno>
  #include <fcntl.h>
  #include <sys/socket.h>
@@ -145,7 +145,7 @@ struct RemoteWeb::Impl final : juce::Thread, juce::Timer
             error = "port " + juce::String (port) + " is in use or cannot be opened";
             return false;
         }
-#if JUCE_MAC || JUCE_LINUX || JUCE_BSD
+#if JUCE_MAC || JUCE_IOS || JUCE_LINUX || JUCE_BSD
         const auto fd = listener.getRawSocketHandle();
         const auto flags = ::fcntl (fd, F_GETFL, 0);
         if (flags < 0 || ::fcntl (fd, F_SETFL, flags | O_NONBLOCK) != 0)
@@ -299,12 +299,12 @@ struct RemoteWeb::Impl final : juce::Thread, juce::Timer
 
     void connection (juce::StreamingSocket& socket)
     {
-#if JUCE_MAC || JUCE_LINUX || JUCE_BSD
+#if JUCE_MAC || JUCE_IOS || JUCE_LINUX || JUCE_BSD
         const auto fd = socket.getRawSocketHandle();
         const auto flags = ::fcntl (fd, F_GETFL, 0);
         if (flags < 0 || ::fcntl (fd, F_SETFL, flags | O_NONBLOCK) != 0)
             return;
- #if JUCE_MAC || JUCE_BSD
+ #if JUCE_MAC || JUCE_IOS || JUCE_BSD
         const int noSigPipe = 1;
         if (::setsockopt (fd, SOL_SOCKET, SO_NOSIGPIPE, &noSigPipe, sizeof (noSigPipe)) != 0)
             return;

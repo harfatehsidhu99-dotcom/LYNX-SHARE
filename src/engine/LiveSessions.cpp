@@ -189,6 +189,17 @@ juce::File engineFiles()
     const auto fl = findFlStudioRoots().factoryData;
     return fl.empty() ? juce::File() : juce::File (str (fl));
 }
+
+// why livelink::Connection is not available here
+juce::String noConnectionText (const std::string& why)
+{
+   #if defined(LYNX_IPAD)
+    juce::ignoreUnused (why);
+    return tr ("Live sessions are not in LYNX SHARE for iPad yet.");
+   #else
+    return tr ("Live sessions need a newer libcurl on this computer ({0})", { str (why) });
+   #endif
+}
 } // namespace
 
 // Work off the message thread (round 169j): a job runs on the worker's thread and returns what runs afterwards on the
@@ -442,7 +453,7 @@ void LiveSessionManager::start (const Options& o)
     if (offline::enabled())
         return setState (State::ended, tr ("Live sessions are off: LYNX SHARE is in offline mode (LYNX_OFFLINE or --offline) and opens no network connection."));
     if (! livelink::Connection::available (&why))
-        return setState (State::ended, tr ("Live sessions need a newer libcurl on this computer ({0})", { str (why) }));
+        return setState (State::ended, noConnectionText (why));
 
     // this computer is the host: its own record first (the area colour), then the authority over the song as it is
     engine.editSong (
@@ -564,7 +575,7 @@ void LiveSessionManager::join (const juce::String& code, const Options& o)
     if (offline::enabled())
         return setState (State::ended, tr ("Live sessions are off: LYNX SHARE is in offline mode (LYNX_OFFLINE or --offline) and opens no network connection."));
     if (! livelink::Connection::available (&why))
-        return setState (State::ended, tr ("Live sessions need a newer libcurl on this computer ({0})", { str (why) }));
+        return setState (State::ended, noConnectionText (why));
     const auto parsed = livecrypto::parseCode (utf8 (code));
     if (! parsed)
         return setState (State::ended, tr ("That is not a LYNX SHARE invite code."));

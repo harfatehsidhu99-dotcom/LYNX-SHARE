@@ -63,7 +63,11 @@ juce::File existingFolder (const juce::String& path)
 {
     if (path.isEmpty() || ! juce::File::isAbsolutePath (path))
         return {};
+   #if JUCE_IOS
+    const auto folder = platform::localFile (path); // (saved before iPadOS moved LYNX's container: platform/AppContainer.h)
+   #else
     const juce::File folder (path);
+   #endif
     return folder.isDirectory() ? folder : juce::File();
 }
 } // namespace

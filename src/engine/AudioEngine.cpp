@@ -123,7 +123,7 @@
 
 #if JUCE_WINDOWS
  #include <windows.h>
-#elif JUCE_MAC
+#elif JUCE_MAC || JUCE_IOS
  #include <mach/mach.h>
  #include <mach/mach_time.h>
  #include <mach/thread_policy.h>
@@ -451,10 +451,25 @@ void refreshFlStudioAccess()
 // --- engine/PowerHints.h (rollup 0.1.28, REA round 190hb actions 3 and 4) -------------------------------------------
 namespace powerhints
 {
+#if JUCE_IOS
+// Exports begin and end on their own threads, and iPadOS takes this from the message thread only: counted there.
+static void holdScreenOn (int change) noexcept
+{
+    juce::MessageManager::callAsync ([change] {
+        static int holds = 0;
+        holds += change;
+        juce::Desktop::getInstance().setScreenSaverEnabled (holds <= 0);
+    });
+}
+#endif
+
 std::uint32_t keepAwakeBegin() noexcept
 {
    #if JUCE_WINDOWS
     return (std::uint32_t) SetThreadExecutionState (ES_CONTINUOUS | ES_SYSTEM_REQUIRED);
+   #elif JUCE_IOS
+    holdScreenOn (1);
+    return 0;
    #else
     return 0;
    #endif
@@ -465,6 +480,9 @@ void keepAwakeEnd (std::uint32_t previous) noexcept
    #if JUCE_WINDOWS
     // (the state before, or plain ES_CONTINUOUS when there was none: the system may sleep again)
     SetThreadExecutionState (previous != 0 ? (EXECUTION_STATE) previous : ES_CONTINUOUS);
+   #elif JUCE_IOS
+    (void) previous;
+    holdScreenOn (-1);
    #else
     (void) previous;
    #endif
@@ -586,7 +604,7 @@ void raiseAudioThreadPriority()
     rtThreadsRaised.fetch_add (1, std::memory_order_relaxed);
     for (auto low = rtPriorityMin.load(); reached < low && ! rtPriorityMin.compare_exchange_weak (low, reached);) {}
     for (auto high = rtPriorityMax.load(); reached > high && ! rtPriorityMax.compare_exchange_weak (high, reached);) {}
-   #elif JUCE_MAC
+   #elif JUCE_MAC || JUCE_IOS
     // the highest quality-of-service class: scheduled like the UI's own interactive work, on the performance cores
     pthread_set_qos_class_self_np (QOS_CLASS_USER_INTERACTIVE, 0);
    #elif JUCE_LINUX || JUCE_BSD
@@ -599,7 +617,7 @@ void raiseAudioThreadPriority()
    #endif
 }
 
-#if JUCE_MAC
+#if JUCE_MAC || JUCE_IOS
 // The calling thread becomes a time-constraint (real-time) thread with the device's buffer as its period: about half of
 // it to compute, the whole of it as the deadline. Apple's audio workgroups take only such threads (os_workgroup_join
 // fails with EINVAL before; research round 190gs B1).
@@ -621,7 +639,7 @@ void becomeTimeConstraintThread (double blockMs) noexcept
 // interactive QoS class only.
 void raiseRenderAheadThreadPriority()
 {
-   #if JUCE_MAC
+   #if JUCE_MAC || JUCE_IOS
     pthread_set_qos_class_self_np (QOS_CLASS_USER_INTERACTIVE, 0);
    #else
     raiseAudioThreadPriority();
@@ -660,7 +678,7 @@ int performanceCores()
         at += info->Size;
     }
     return count;
-   #elif JUCE_MAC
+   #elif JUCE_MAC || JUCE_IOS
     int perf = 0;
     auto size = sizeof (perf);
     if (sysctlbyname ("hw.perflevel0.physicalcpu", &perf, &size, nullptr, 0) == 0 && perf > 0)
@@ -3657,6 +3675,9 @@ std::vector<takes::Journal> AudioEngine::recoverInterruptedTakes (const std::vec
         takes::Journal j;
         if (! journal.existsAsFile() || ! takes::parseJournal (journal.loadFileAsString().toStdString(), j))
             continue;
+       #if JUCE_IOS
+        j.wav = platform::localFile (j.wav).getFullPathName().toStdString(); // (iPadOS may have moved LYNX's container)
+       #endif
         // (a take being recorded by this very session is not "interrupted")
         if (std::any_of (openTakes.begin(), openTakes.end(), [&journal, this] (const std::shared_ptr<Take>& t) { return journalFor (t->file) == journal; }))
             continue;
@@ -3717,7 +3738,12 @@ void AudioEngine::forgetInterruptedTakes (const std::vector<takes::Journal>& rec
 
 juce::File AudioEngine::defaultRecordingFolder()
 {
+   #if JUCE_IOS
+    // (an app has no Music folder there, and cannot make one: its Documents, which the Files app shows)
+    return platform::documentsFolder().getChildFile ("LYNX/Recordings");
+   #else
     return juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile ("LYNX/Recordings");
+   #endif
 }
 
 void AudioEngine::setRecordingTarget (const juce::File& folder, const juce::String& projectStem)
@@ -11139,6 +11165,12 @@ void AudioEngine::audioDeviceIOCallbackWithContext (const float* const* inputCha
     for (int done = 0; done < numSamples;)
     {
         auto n = numSamples - done;
+       #if JUCE_IOS
+        // (a callback longer than the device's buffer, as iPadOS makes when another app or a locked screen changes it: JUCE's
+        // graph would cut it up itself, and every piece would play the same place of the song)
+        if (const auto most = preparedBlock.load (std::memory_order_relaxed); most > 0)
+            n = juce::jmin (n, most);
+       #endif
         if (countInSamples > done)
             n = juce::jmin (n, countInSamples - done);
         if (linkStart > done) // (the part before the Link start plays stopped)
@@ -11627,6 +11659,9 @@ void AudioEngine::audioDeviceAboutToStart (juce::AudioIODevice* device)
     refreshMasterFold (device); // (round 190ya)
     hwOutput.active.store (true);
     player.audioDeviceAboutToStart (device);
+   #if JUCE_IOS
+    preparedBlock.store (device->getCurrentBufferSizeSamples());
+   #endif
     joinDeviceWorkgroup (device);
     if (! processFullSpeed) // (Windows: the process stays out of EcoQoS while a device is open, round toolchain190gt)
     {
@@ -11651,7 +11686,7 @@ void AudioEngine::audioDeviceStopped()
     }
 }
 
-// macOS (round toolchain190gt): the render workers join the device's audio workgroup (os_workgroup, macOS 11+), so the
+// macOS, iPadOS (round toolchain190gt): the render workers join the device's audio workgroup (os_workgroup, macOS 11+), so the
 // scheduler runs them with the device's I/O thread as one real-time job with the buffer's deadline: on Apple silicon,
 // on the performance cores. Each worker joins on its own thread (WorkerPool::setThreadRefresh) the next time it wakes,
 // first becoming a time-constraint thread. A stopped device: the workers leave. LYNX_WORKGROUP=0 turns it off.
@@ -11665,7 +11700,7 @@ struct AudioEngine::DeviceWorkgroup
 
 void AudioEngine::joinDeviceWorkgroup ([[maybe_unused]] juce::AudioIODevice* device)
 {
-   #if JUCE_MAC
+   #if JUCE_MAC || JUCE_IOS
     static const auto off = juce::SystemStats::getEnvironmentVariable ("LYNX_WORKGROUP", {}) == "0";
     if (off || workers == nullptr || workers->workers() == 0)
         return;

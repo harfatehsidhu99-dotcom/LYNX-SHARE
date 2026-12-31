@@ -248,7 +248,11 @@ juce::StringArray userFolders()
     juce::StringArray out;
     for (const auto& l : lines)
         if (juce::File::isAbsolutePath (l.trim()))
+           #if JUCE_IOS
+            out.addIfNotAlreadyThere (platform::localFile (l.trim()).getFullPathName()); // (platform/AppContainer.h)
+           #else
             out.addIfNotAlreadyThere (l.trim());
+           #endif
     return out;
 }
 

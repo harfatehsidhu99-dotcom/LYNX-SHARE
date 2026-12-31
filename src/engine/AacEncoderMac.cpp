@@ -1,4 +1,4 @@
-// M4A export on macOS (owner decision D5, round als190ka-export): AudioToolbox's ExtAudioFile writes an MPEG-4 audio
+// M4A export on macOS and iPadOS (owner decision D5, round als190ka-export): AudioToolbox's ExtAudioFile writes an MPEG-4 audio
 // file (kAudioFileM4AType) through Apple's AAC encoder (kAudioFormatMPEG4AAC, AAC-LC), both part of macOS (see
 // engine/AacEncoder.h for why LYNX bundles no encoder). Plain C API: no Objective-C. Linked with AudioToolbox and
 // CoreFoundation (CMakeLists.txt; JUCE's audio modules link them too).
@@ -40,7 +40,12 @@ bool available()
 
 std::string unavailableReason()
 {
-    return available() ? std::string() : std::string ("M4A (AAC) export needs macOS' AAC encoder, which was not found");
+   #if defined(LYNX_IPAD)
+    constexpr const char* missing = "M4A (AAC) export needs iPadOS' AAC encoder, which was not found";
+   #else
+    constexpr const char* missing = "M4A (AAC) export needs macOS' AAC encoder, which was not found";
+   #endif
+    return available() ? std::string() : std::string (missing);
 }
 
 bool encode (const std::string& utf8Path, const float* left, const float* right, long long frames, int channels, int sampleRate,

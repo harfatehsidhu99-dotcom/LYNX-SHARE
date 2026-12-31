@@ -351,6 +351,10 @@ struct Curl
 
     Curl()
     {
+       #if defined(LYNX_IPAD)
+        why = "iPadOS has no libcurl for apps"; // (the iPad's connection is to be URLSession's: ROADMAP.md)
+        return;
+       #endif
         for (const char* name : { "libcurl.so.4", "libcurl.so", "libcurl-gnutls.so.4", "libcurl.4.dylib", "/usr/lib/libcurl.4.dylib" })
             if ((lib = dlopen (name, RTLD_NOW | RTLD_LOCAL)) != nullptr)
                 break;

@@ -31,7 +31,7 @@
 #include <string_view>
 #include <juce_events/juce_events.h>
 
-#if JUCE_MAC || JUCE_LINUX || JUCE_BSD
+#if JUCE_MAC || JUCE_IOS || JUCE_LINUX || JUCE_BSD
  #include <cerrno>
  #include <fcntl.h>
  #include <sys/socket.h>
@@ -419,7 +419,7 @@ struct RemoteControl::Impl final : juce::Thread
     {
         if (! listener.createListener (0, "127.0.0.1"))
             invalid ("Cannot create the remote-control loopback listener");
-#if JUCE_MAC || JUCE_LINUX || JUCE_BSD
+#if JUCE_MAC || JUCE_IOS || JUCE_LINUX || JUCE_BSD
         const auto listenerFd = listener.getRawSocketHandle();
         const auto listenerFlags = ::fcntl (listenerFd, F_GETFL, 0);
         if (listenerFlags < 0 || ::fcntl (listenerFd, F_SETFL, listenerFlags | O_NONBLOCK) != 0)
@@ -430,7 +430,7 @@ struct RemoteControl::Impl final : juce::Thread
             invalid ("Cannot make the remote listener nonblocking");
 #endif
         juce::int64 pid = 0;
-#if JUCE_MAC || JUCE_LINUX || JUCE_BSD
+#if JUCE_MAC || JUCE_IOS || JUCE_LINUX || JUCE_BSD
         pid = (juce::int64) ::getpid();
 #elif JUCE_WINDOWS
         pid = (juce::int64) GetCurrentProcessId();
@@ -600,11 +600,11 @@ struct RemoteControl::Impl final : juce::Thread
 
     void connection (juce::StreamingSocket& socket)
     {
-#if JUCE_MAC || JUCE_LINUX || JUCE_BSD
+#if JUCE_MAC || JUCE_IOS || JUCE_LINUX || JUCE_BSD
         const auto fd = socket.getRawSocketHandle();
         const auto flags = ::fcntl (fd, F_GETFL, 0);
         if (flags < 0 || ::fcntl (fd, F_SETFL, flags | O_NONBLOCK) != 0) return;
-#if JUCE_MAC || JUCE_BSD
+#if JUCE_MAC || JUCE_IOS || JUCE_BSD
         const int noSigPipe = 1;
         if (::setsockopt (fd, SOL_SOCKET, SO_NOSIGPIPE, &noSigPipe, sizeof (noSigPipe)) != 0) return;
 #endif
