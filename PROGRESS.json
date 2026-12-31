@@ -8,9 +8,9 @@
   },
   "totalPhases": 50,
   "currentPhase": 10,
-  "currentPhaseStatus": "phases 1 to 9 done (run 53026399527: the app links and verify-ipa.sh passed); phase 10: the IPA waits for its first test on the iPad",
+  "currentPhaseStatus": "phase 10: first device test on 31 December 2026: LYNX opens and fills the screen; no sound, instruments silent. Sound report and simulator run added to find out why; the Simple touch layout is now the start layout (the user's wish: smaller, easier, like BandLab)",
   "nextPhase": 11,
-  "waitingFor": "the user: install LYNX-iPad.ipa with Sideloadly and say what happens",
+  "waitingFor": "runs 53034559978 (IPA) and 53034606261 (simulator), then the user's sound report",
   "evidence": {
     "ciRuns": [
       { "run": 53010522203, "commit": "cf427dbf6", "result": "no Mac runner available, never started" },
@@ -22,7 +22,7 @@
     ],
     "compilesForIpad": true,
     "ipaBuilt": true,
-    "testedOnDevice": false
+    "testedOnDevice": true
   },
   "phases": [
     {

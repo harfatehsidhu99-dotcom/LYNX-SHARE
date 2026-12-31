@@ -716,6 +716,10 @@
 #    applicationDidFinishLaunching, in which initialise() ran; src/Main.cpp keeps the file until its window is there.
 # 701. (iPad port) iPadOS only, juce_gui_basics/native/juce_FileChooser_ios.mm: the file chooser's UTType objects are autoreleased,
 #    and NSUniquePtr released them once more. They are retained for it.
+# 703. (iPad port, first device test: the level meter moved, the iPad stayed silent) iPadOS only,
+#    juce_audio_devices/native/juce_Audio_ios.cpp: LYNX's audio session no longer mixes with other apps', a second device does
+#    not switch it off, it is switched on again once the output runs, a block with sound is never marked as silence, and
+#    iPadOS's errors, which JUCE drops in a release build, go to LYNX's sound report (ui/IpadSoundReport.cpp).
 # 702. (iPad port) iPadOS only, juce_gui_basics/native/juce_UIViewComponentPeer_ios.mm: a hardware keyboard's letters came as
 #    lower-case key codes; macOS, Windows and Linux give the upper-case letter, which LYNX's key maps hold.
 
@@ -1734,6 +1738,25 @@ function(lynx_patch_juce_file file)
         lynx_juce_fix("programs started are counted (fix 510)" "LYNX patch (round 191p, fix 510)"
             "bool ChildProcess::start (const StringArray& args, int streamFlags)|NL|{|NL|    if (args.size() == 0)|NL|        return false;|NL||NL|    activeProcess.reset (new ActiveProcess (args, streamFlags));"
             "// LYNX patch (round 191p, fix 510): every program ChildProcess starts, counted (LYNX's RAM readout lists the process|NL|// tree again when it moves, ui/Toolbar.cpp)|NL|std::atomic<uint32> lynxChildProcessStarts { 0 };|NL||NL|bool ChildProcess::start (const StringArray& args, int streamFlags)|NL|{|NL|    if (args.size() == 0)|NL|        return false;|NL||NL|   #if JUCE_IOS // (iPad port: iPadOS starts no programs, src/platform/ProgramStarts.h)|NL|    return false;|NL|   #endif|NL||NL|    lynxChildProcessStarts.fetch_add (1, std::memory_order_relaxed);|NL|    activeProcess.reset (new ActiveProcess (args, streamFlags));")
+    elseif(file MATCHES "juce_Audio_ios.cpp$")
+        lynx_juce_fix("iPad audio: errors kept (fix 703)" "LYNX patch (iPad port, fix 703): errors"
+            "static void logNSError (NSError* e)|NL|{|NL|    if (e != nil)|NL|    {|NL|"
+            "// LYNX patch (iPad port, fix 703): errors of iPadOS's audio calls, kept for LYNX's sound report (ui/IpadSoundReport.cpp): JUCE says them|NL|// in a debug build only. Message thread.|NL|String& lynxIosAudioLog()|NL|{|NL|    static String log;|NL|    return log;|NL|}|NL|std::atomic<float> lynxIosOutputPeak { 0.0f }; // (what is in iPadOS's own buffers when LYNX hands them back)|NL|std::atomic<int> lynxIosOutputBuffers { -1 };|NL|static void lynxNote (const String& what)|NL|{|NL|    if (auto& log = lynxIosAudioLog(); log.length() < 6000)|NL|        log << what << newLine;|NL|}|NL||NL|static void logNSError (NSError* e)|NL|{|NL|    if (e != nil)|NL|    {|NL|        lynxNote (\"error \" + String ((int64) [e code]) + \": \" + String::fromUTF8 ([e.localizedDescription UTF8String]));|NL|")
+        lynx_juce_fix("iPad audio: LYNX is the app that plays (fix 703)" "LYNX patch (iPad port, fix 703): LYNX plays alone"
+            "       #if ! JUCE_DISABLE_AUDIO_MIXING_WITH_OTHER_APPS|NL|        options |= AVAudioSessionCategoryOptionMixWithOthers;"
+            "       #if 0 // LYNX patch (iPad port, fix 703): LYNX plays alone, as a music program does: a session that mixes with other apps is not|NL|             // the one the iPad's volume buttons and output route belong to|NL|        options |= AVAudioSessionCategoryOptionMixWithOthers;")
+        lynx_juce_fix("iPad audio: a second device leaves the session on (fix 703)" "LYNX patch (iPad port, fix 703): another device"
+            "        setAudioSessionCategory (AVAudioSessionCategoryPlayAndRecord);|NL||NL|        setAudioSessionActive (true);|NL|        updateHardwareInfo();|NL|        channelData.reconfigure ({}, {});|NL|        setAudioSessionActive (false);|NL|"
+            "        // LYNX patch (iPad port, fix 703): another device of this app plays: the session is shared, and switching it off would silence that one|NL|        const auto lynxAlone = sessionHolder->activeDevices.isEmpty();|NL||NL|        if (lynxAlone)|NL|        {|NL|            setAudioSessionCategory (AVAudioSessionCategoryPlayAndRecord);|NL|            setAudioSessionActive (true);|NL|        }|NL||NL|        updateHardwareInfo();|NL|        channelData.reconfigure ({}, {});|NL||NL|        if (lynxAlone)|NL|            setAudioSessionActive (false);|NL|")
+        lynx_juce_fix("iPad audio: the session is on once the output runs (fix 703)" "LYNX patch (iPad port, fix 703): the session"
+            "        const ScopedLock sl (callbackLock);|NL||NL|        AudioOutputUnitStart (audioUnit);|NL||NL|        if (callback != nullptr)|NL|            callback->audioDeviceAboutToStart (&owner);|NL||NL|        return lastError;|NL|"
+            "        const ScopedLock sl (callbackLock);|NL||NL|        const auto lynxStarted = AudioOutputUnitStart (audioUnit);|NL||NL|        // LYNX patch (iPad port, fix 703): the session is switched on once more now that the output runs (it was changed several times above)|NL|        JUCE_NSERROR_CHECK ([[AVAudioSession sharedInstance] setActive: YES error: &error]);|NL|        lynxNote (\"opened: \" + String (sampleRate) + \" Hz, \" + String (bufferSize) + \" samples, \" + String (channelData.outputs->numHardwareChannels)|NL|                  + \" output channels, start \" + String ((int) lynxStarted));|NL||NL|        if (callback != nullptr)|NL|            callback->audioDeviceAboutToStart (&owner);|NL||NL|        return lastError;|NL|")
+        lynx_juce_fix("iPad audio: the output unit's set-up is checked (fix 703)" "LYNX patch (iPad port, fix 703): the output unit"
+            "        AudioUnitInitialize (audioUnit);|NL||NL|        {|NL|            // Querying"
+            "        // LYNX patch (iPad port, fix 703): the output unit's set-up, said when it fails|NL|        if (const auto lynxStatus = AudioUnitInitialize (audioUnit); lynxStatus != noErr)|NL|            lynxNote (\"the output unit did not initialise: \" + String ((int) lynxStatus));|NL||NL|        {|NL|            // Querying")
+        lynx_juce_fix("iPad audio: a block with sound is not marked silent (fix 703)" "LYNX patch (iPad port, fix 703): a block"
+            "            for (auto c : channelData.outputs->inactiveChannelIndices)|NL|                zeromem (data->mBuffers[c].mData, channelDataSize);|NL|        }|NL|"
+            "            for (auto c : channelData.outputs->inactiveChannelIndices)|NL|                zeromem (data->mBuffers[c].mData, channelDataSize);|NL||NL|            // LYNX patch (iPad port, fix 703): a block that holds sound is never marked as silence, which iPadOS does not play|NL|            if (flags != nullptr)|NL|                *flags &= ~(AudioUnitRenderActionFlags) kAudioUnitRenderAction_OutputIsSilence;|NL||NL|            lynxIosOutputBuffers.store ((int) data->mNumberBuffers, std::memory_order_relaxed);|NL|            if (data->mNumberBuffers > 0 && data->mBuffers[0].mData != nullptr)|NL|            {|NL|                const auto range = FloatVectorOperations::findMinAndMax ((const float*) data->mBuffers[0].mData, (int) numFrames);|NL|                const auto peak = jmax (-range.getStart(), range.getEnd());|NL|                if (peak > lynxIosOutputPeak.load (std::memory_order_relaxed))|NL|                    lynxIosOutputPeak.store (peak, std::memory_order_relaxed);|NL|            }|NL|        }|NL|")
     elseif(file MATCHES "juce_Windowing_ios.mm$")
         lynx_juce_fix("files opened from the Files app (fix 700)" "LYNX patch (iPad port, fix 700)"
             "- (void) applicationDidReceiveMemoryWarning: (UIApplication*) application|NL|{"
@@ -1842,6 +1865,7 @@ function(lynx_patch_juce juce_dir)
         lynx_patch_juce_file("${juce_dir}/modules/juce_gui_basics/native/juce_NSViewComponentPeer_mac.mm") # (fix 67)
     endif()
     if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+        lynx_patch_juce_file("${juce_dir}/modules/juce_audio_devices/native/juce_Audio_ios.cpp") # (fix 703)
         lynx_patch_juce_file("${juce_dir}/modules/juce_gui_basics/native/juce_Windowing_ios.mm") # (fix 700)
         lynx_patch_juce_file("${juce_dir}/modules/juce_gui_basics/native/juce_FileChooser_ios.mm") # (fix 701)
         lynx_patch_juce_file("${juce_dir}/modules/juce_gui_basics/native/juce_UIViewComponentPeer_ios.mm") # (fix 702)

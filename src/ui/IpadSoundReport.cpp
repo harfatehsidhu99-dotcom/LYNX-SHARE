@@ -1,5 +1,7 @@
 #include "ui/IpadSoundReport.h"
 
+#include <atomic>
+
 #include <juce_audio_devices/juce_audio_devices.h>
 #include <juce_events/juce_events.h>
 
@@ -7,6 +9,13 @@
 #include "platform/Paths.h"
 
 #if JUCE_IOS
+namespace juce // (cmake/LynxPatchJuce.cmake, fix 703)
+{
+extern String& lynxIosAudioLog();
+extern std::atomic<float> lynxIosOutputPeak;
+extern std::atomic<int> lynxIosOutputBuffers;
+}
+
 namespace lynx::ipadsound
 {
 juce::String sessionText(); // (platform/SoundSessionIos.mm)
@@ -105,7 +114,8 @@ private:
              << juce::String (100.0 * stats.maxLoad, 1) << " %)\n"
              << "Loudest level sent to the iPad: " << juce::String (loudest, 4) << "\n"
              << "LYNX's main volume: " << juce::String (engine.mainVolumeGainNow(), 3) << "\nPlaying: " << (engine.getTransport().playing.load() ? "yes" : "no") << "\n\n"
-             << sessionText() << "\n" << tests;
+             << "Loudest level in iPadOS's own buffers: " << juce::String (juce::lynxIosOutputPeak.load(), 4) << " (" << juce::lynxIosOutputBuffers.load() << " buffers)\n"
+             << sessionText() << "\nWhat iPadOS answered\n" << juce::lynxIosAudioLog() << "\n" << tests;
         const auto file = platform::documentsFolder().getChildFile ("LYNX").getChildFile ("Sound report.txt");
         file.getParentDirectory().createDirectory();
         file.replaceWithText (text);
