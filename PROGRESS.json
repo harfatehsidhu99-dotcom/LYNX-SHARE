@@ -8,15 +8,15 @@
   },
   "totalPhases": 50,
   "currentPhase": 9,
-  "currentPhaseStatus": "phase 1 done (lynx_core built for arm64 iPadOS, run 53016701808); code of phases 2 to 9 written, the app not compiled yet",
+  "currentPhaseStatus": "phases 1 to 4 done (run 53016701808: lynx_core, src/platform, the files of phase 3 and JUCE with the fixes built for arm64 iPadOS); phases 5 to 7 done (app run 53019596994: every source file of the app compiled, JSFX with the interpreter); phase 8: the first link lacked one symbol, __clear_cache in EEL2",
   "nextPhase": 10,
-  "waitingFor": "the first run of the app job",
+  "waitingFor": "the second app run",
   "evidence": {
     "ciRuns": [
       { "run": 53010522203, "commit": "cf427dbf6", "result": "no Mac runner available, never started" },
       { "run": 53013015774, "commit": "bd50dd80f", "result": "cancelled while queued, replaced by the next push" },
       { "run": 53013936949, "commit": "5161889cb", "result": "cancelled while queued, replaced by the next push" },
-      { "run": 53016701808, "commit": "e5737f884", "result": "lynx_core built; app target and Info.plist passed" }
+      { "run": 53016701808, "commit": "e5737f884", "result": "passed: lynx_core, app target and Info.plist, JUCE with the fixes, src/platform, files of phase 3" },
     ],
     "compilesForIpad": false,
     "ipaBuilt": false,

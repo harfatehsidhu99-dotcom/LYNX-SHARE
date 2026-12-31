@@ -2783,7 +2783,7 @@ unsigned char *compileCodeBlockWithRet(compileContext *ctx, opcodeRec *rec, int 
     p+=GLUE_FUNC_LEAVE_SIZE;
   #endif
   memcpy(p,&GLUE_RET,sizeof(GLUE_RET)); p+=sizeof(GLUE_RET);
-#if defined(__arm__) || defined(__aarch64__)
+#if (defined(__arm__) || defined(__aarch64__)) && !defined(EEL_TARGET_PORTABLE) // (LYNX iPad port: the interpreter makes no code)
   __clear_cache(newblock2,p);
 #endif
   
@@ -5130,7 +5130,7 @@ had_error:
       memcpy(writeptr,&GLUE_RET,sizeof(GLUE_RET)); writeptr += sizeof(GLUE_RET);
       ctx->l_stats[1]=size;
       handle->code_size = (int) (writeptr - (unsigned char *)handle->code);
-#if defined(__arm__) || defined(__aarch64__)
+#if (defined(__arm__) || defined(__aarch64__)) && !defined(EEL_TARGET_PORTABLE) // (LYNX iPad port: the interpreter makes no code)
       __clear_cache(handle->code,writeptr);
 #endif
     }
