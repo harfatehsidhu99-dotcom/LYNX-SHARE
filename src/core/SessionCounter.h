@@ -25,7 +25,14 @@
 namespace lynx::sessioncounter
 {
 inline constexpr int schema = 1;
+#if defined(LYNX_IPAD)
+// The iPad port is not upstream's build: its sessions are not counted, and nothing goes to upstream's server
+inline constexpr bool available = false;
+inline constexpr const char* defaultEndpoint = "";
+#else
+inline constexpr bool available = true;
 inline constexpr const char* defaultEndpoint = "https://api.lynx-share.com/v1/session";
+#endif
 
 // the four minute ranges (a session's length is never sent more precisely)
 inline const char* bucketMinutes (double minutes) noexcept

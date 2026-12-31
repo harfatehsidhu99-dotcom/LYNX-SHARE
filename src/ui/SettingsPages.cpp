@@ -14,6 +14,7 @@
 #include "ui/CjkFace.h"
 #include "ui/SettingsDialog.h" // round 190yv (647559): restartForSettings
 #include "ui/LabelFont.h"
+#include "core/SessionCounter.h"
 #include "core/TextSize.h"
 #include "ui/RemoteControlSettings.h"
 #include "platform/Paths.h"
@@ -758,6 +759,13 @@ public:
         styleNote (sessionCounterNote, tr ("When a session ends, LYNX SHARE sends only its version, the system family (Windows, macOS or Linux), "
                                            "the processor type, how it ended (closed, crashed, froze or stopped otherwise) and its rough length. No ID, "
                                            "no name, no file; your address is not stored. Off by default."));
+        if (! sessioncounter::available) // (the iPad port: neither goes to upstream's server)
+        {
+            crashBox.setEnabled (false);
+            sessionCounter.setEnabled (false);
+            crashNote.setText (tr ("LYNX SHARE for iPad sends no reports: the crash files stay on the iPad. Help > Report a problem... puts a report on the clipboard."), juce::dontSendNotification);
+            sessionCounterNote.setText (tr ("LYNX SHARE for iPad counts no sessions."), juce::dontSendNotification);
+        }
         sessionCounter.setTooltip (sessionCounterNote.getText());
 
         // round 166b: the update check (ui/Updater.h); the Store build has none (the Store updates it)

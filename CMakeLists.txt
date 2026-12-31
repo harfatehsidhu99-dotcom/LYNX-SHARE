@@ -1021,6 +1021,9 @@ if(LYNX_BUILD_APP)
         set_property(SOURCE src/Main.cpp src/ui/AnalyseSample.cpp src/ui/SettingsDialog.cpp src/ui/MainComponent.cpp src/ui/I18n.cpp src/ui/Downloader.cpp
                      APPEND PROPERTY COMPILE_DEFINITIONS LYNX_DOWNLOADER=1)
     endif()
+    if(LYNX_IPAD)
+        lynx_ipad_app_sources(LYNX_APP_SOURCES) # (without the command line's test files)
+    endif()
     target_sources(LYNX PRIVATE src/Main.cpp ${LYNX_APP_SOURCES})
     # issue #359 (round 190th): LYNX's own waitpid, exported for the plugins it hosts (src/platform/ChildHygiene.h). In the
     # executable only, never in LYNX's plugin build (it must not reach another host's process)

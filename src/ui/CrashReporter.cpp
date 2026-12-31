@@ -37,6 +37,15 @@ namespace cr = crashreport;
 
 namespace
 {
+// The iPad port is not upstream's build: its reports never go to upstream's server or GitHub page. The crash files stay on
+// the iPad, and Help > Report a problem... puts the report on the clipboard
+constexpr bool reportsAreSent =
+   #if defined(LYNX_IPAD)
+    false;
+   #else
+    true;
+   #endif
+
 juce::File reportsFolder() { return platform::settingsFile ("crash-reports"); }
 juce::File pendingFolder() { return reportsFolder().getChildFile ("pending"); }
 juce::File consentFile() { return platform::settingsFile ("crash-reports.txt"); }
@@ -47,11 +56,15 @@ juce::String fromUtf8 (const std::string& s) { return juce::String::fromUTF8 (s.
 
 cr::Consent consent()
 {
+    if (! reportsAreSent)
+        return cr::Consent::never;
     return cr::parseConsent (utf8 (safewrite::loadTextLatest (consentFile())));
 }
 
 void setConsent (cr::Consent c)
 {
+    if (! reportsAreSent)
+        return;
     safewrite::saveSetting (consentFile(), cr::consentName (c), true);
 }
 
@@ -364,6 +377,8 @@ bool offlineNow() { return offline::enabled() && endpointForCheck().isEmpty(); }
 
 juce::String endpoint()
 {
+    if (! reportsAreSent)
+        return {};
     if (endpointForCheck().isNotEmpty())
         return endpointForCheck();
     const auto custom = juce::SystemStats::getEnvironmentVariable ("LYNX_CRASH_ENDPOINT", {});
@@ -409,6 +424,11 @@ void cancelRequest()
 
 Outcome post (const juce::MemoryBlock& body, juce::String& message, const std::function<bool()>& stop = {})
 {
+    if (! reportsAreSent) // (nothing asks for it: the last line)
+    {
+        message = "reports are not sent";
+        return Outcome::reject;
+    }
     if (offlineNow()) // (the uploader never gets here in offline mode: the last line)
     {
         message = "offline mode";
@@ -611,6 +631,8 @@ Uploader& uploader()
 
 void send (const juce::String& json, const juce::String& id, std::function<void (bool, const juce::String&)> done)
 {
+    if (! reportsAreSent)
+        return;
     pendingFolder().createDirectory();
     const auto body = gzip (json);
     safewrite::replaceWithData (pendingFolder().getChildFile (id + ".json.gz"), body.getData(), body.getSize());
@@ -765,7 +787,11 @@ public:
         ui::dialog::styleTitle (titleLabel);
         addAndMakeVisible (titleLabel);
 
-        settingsui::styleLabel (message, manual ? tr ("Describe what happened. LYNX SHARE adds its version, your system (operating system, CPU, graphics "
+        settingsui::styleLabel (message, manual && ! reportsAreSent
+                                             ? tr ("Describe what happened. LYNX SHARE adds its version, your system (operating system, CPU, graphics card, "
+                                                   "audio device) and, if you want, the newest crash / freeze files and this session's last steps. LYNX "
+                                                   "SHARE for iPad sends nothing: \"Copy the report\" puts all of it on the clipboard.")
+                                : manual ? tr ("Describe what happened. LYNX SHARE adds its version, your system (operating system, CPU, graphics "
                                                      "card, audio device) and, if you want, the newest crash / freeze files and this session's last "
                                                      "steps. Nothing is sent before you click Send.")
                                                 : tr ("LYNX SHARE closed unexpectedly last time. Send the report to help fix it?") + "\n\n" + notice,
@@ -783,7 +809,8 @@ public:
         };
         if (separatePlugin.isNotEmpty())
             toggle (separate, tr ("Run {0} in a separate process from now on (if it crashes again, only the plugin stops)", { separatePlugin }), true);
-        toggle (fileNames, tr ("Include file names (projects, samples); otherwise only their extension is sent"), false);
+        toggle (fileNames, reportsAreSent ? tr ("Include file names (projects, samples); otherwise only their extension is sent")
+                                          : tr ("Include file names (projects, samples); otherwise only their extension"), false);
         fileNames.onClick = [this] { refreshPreview(); };
         if (manual)
         {
@@ -802,25 +829,29 @@ public:
             email.onTextChange = [this] { refreshInput(); };
             addAndMakeVisible (descriptionLabel);
             addAndMakeVisible (emailLabel);
+            emailLabel.setVisible (reportsAreSent);
+            email.setVisible (reportsAreSent);
             refreshInput();
         }
         else
             toggle (always, tr ("Always send without asking"), false);
 
-        sendButton.setButtonText (tr ("Send"));
+        sendButton.setButtonText (reportsAreSent ? tr ("Send") : tr ("Copy the report"));
         ui::dialog::styleButton (sendButton, true);
-        showButton.setButtonText (tr ("Show what will be sent"));
+        showButton.setButtonText (reportsAreSent ? tr ("Show what will be sent") : tr ("Show the report"));
         cancelButton.setButtonText (manual ? tr ("Cancel") : tr ("Don't send"));
         githubButton.setButtonText (tr ("Report on GitHub instead"));
         folderButton.setButtonText (tr ("Open the folder with the report"));
         for (auto* b : { &sendButton, &showButton, &cancelButton, &githubButton, &folderButton })
             addAndMakeVisible (*b);
+        githubButton.setVisible (reportsAreSent);
+        folderButton.setVisible (reportsAreSent); // (the Files app does not show that folder)
 
         sendButton.onClick = [this] { finish (true); };
         cancelButton.onClick = [this] { finish (false); };
         showButton.onClick = [this] {
             previewShown = ! previewShown;
-            showButton.setButtonText (previewShown ? tr ("Hide the report") : tr ("Show what will be sent"));
+            showButton.setButtonText (previewShown ? tr ("Hide the report") : reportsAreSent ? tr ("Show what will be sent") : tr ("Show the report"));
             refreshPreview();
             resizeToFit();
         };
@@ -890,9 +921,12 @@ public:
         {
             descriptionLabel.setBounds (r.removeFromTop (20));
             description.setBounds (r.removeFromTop (90));
-            r.removeFromTop (6);
-            emailLabel.setBounds (r.removeFromTop (20));
-            email.setBounds (r.removeFromTop (26));
+            if (reportsAreSent)
+            {
+                r.removeFromTop (6);
+                emailLabel.setBounds (r.removeFromTop (20));
+                email.setBounds (r.removeFromTop (26));
+            }
             r.removeFromTop (8);
             attach.setBounds (r.removeFromTop (24));
         }
@@ -906,16 +940,19 @@ public:
         r.removeFromTop (10);
         // (WG-6: LYNX's one order, right-aligned: Show what will be sent | Don't send | Send, the accent at the far right)
         auto buttons = r.removeFromTop (30);
-        sendButton.setBounds (buttons.removeFromRight (110));
+        sendButton.setBounds (buttons.removeFromRight (reportsAreSent ? 110 : 150));
         buttons.removeFromRight (8);
         cancelButton.setBounds (buttons.removeFromRight (110));
         buttons.removeFromRight (8);
         showButton.setBounds (buttons.removeFromRight (200));
-        r.removeFromTop (8);
-        auto links = r.removeFromTop (26);
-        githubButton.setBounds (links.removeFromLeft (220));
-        links.removeFromLeft (8);
-        folderButton.setBounds (links.removeFromLeft (240));
+        if (reportsAreSent)
+        {
+            r.removeFromTop (8);
+            auto links = r.removeFromTop (26);
+            githubButton.setBounds (links.removeFromLeft (220));
+            links.removeFromLeft (8);
+            folderButton.setBounds (links.removeFromLeft (240));
+        }
         if (previewShown)
         {
             r.removeFromTop (10);
@@ -1005,8 +1042,8 @@ private:
 
     void resizeToFit()
     {
-        const int rows = (manual ? 20 + 90 + 6 + 20 + 26 + 8 + 24 : 0) + (separatePlugin.isNotEmpty() ? 24 : 0) + (everyShown ? 24 : 0) + 24 + (manual ? 0 : 24);
-        const int height = ui::dialog::titleRowHeight + 1 + 16 + messageHeight() + 8 + (offerShown ? updateStripHeight + 8 : 0) + rows + 10 + 30 + 8 + 26
+        const int rows = (manual ? 20 + 90 + (reportsAreSent ? 6 + 20 + 26 : 0) + 8 + 24 : 0) + (separatePlugin.isNotEmpty() ? 24 : 0) + (everyShown ? 24 : 0) + 24 + (manual ? 0 : 24);
+        const int height = ui::dialog::titleRowHeight + 1 + 16 + messageHeight() + 8 + (offerShown ? updateStripHeight + 8 : 0) + rows + 10 + 30 + (reportsAreSent ? 8 + 26 : 0)
                            + (previewShown ? 10 + 320 : 0) + 16;
         setSize (getWidth(), height);
         preview.setVisible (previewShown);
@@ -1071,7 +1108,14 @@ private:
     void finish (bool sendIt)
     {
         applyLocalChoices();
-        if (sendIt)
+        if (sendIt && ! reportsAreSent)
+        {
+            if (json.isEmpty())
+                refreshPreview();
+            juce::SystemClipboard::copyTextToClipboard (json);
+            ui::postHint ({ tr ("The report is on the clipboard"), {}, false, false }, 5000);
+        }
+        else if (sendIt)
         {
             if (always.getToggleState())
                 setConsent (cr::Consent::always);

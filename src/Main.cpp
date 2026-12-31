@@ -1,4 +1,11 @@
 #include <cfenv>
+// The iPad port: an app has no command line there. The checks (src/*Check.inc and the like), picture routes, benchmarks and
+// other command-line modes are left out of its build, and the engine's and interface's test files with them (ipad/cmake/LynxIpad.cmake)
+#if defined(LYNX_IPAD)
+ #define LYNX_COMMAND_LINE_MODES 0
+#else
+ #define LYNX_COMMAND_LINE_MODES 1
+#endif
 #include "engine/SafeText.h"
 #include <random> // round 190sp (src/Undo190spCheck.inc)
 #include <tuple> // round 190xd (src/Stab190xdCheck.inc)
@@ -648,6 +655,7 @@ namespace
 {
 lynx::AudioEngine* crashEngine = nullptr;
 
+#if LYNX_COMMAND_LINE_MODES
 // --export-dawproject --stress (round 190ri, kainproctor's DAWproject export): a song as heavy as his imported FL project —
 // the arrangement repeated to past 1,200 bars, some clips muted, every kind of time marker (also two skips in a row), an
 // audio clip whose sample is not on this computer and a channel whose plugin is not installed
@@ -697,6 +705,7 @@ void community190riStressSong (lynx::Song& s)
     plugin.plugin.id = "VST3-NotInstalledSynth-1a2b3c4d-5e6f7a8b";
     s.channels.push_back (plugin);
 }
+#endif
 
 // Startup trace (REA round 116): with LYNX_TRACE_STARTUP set, the time of each startup step since the C++ runtime
 // started is written to %APPDATA%\LYNX\startup.log (the loader's own time before that is not included).
@@ -904,6 +913,23 @@ juce::String uncleanDeviceOpen()
     return {};
 }
 
+#if defined(LYNX_IPAD)
+// iPadOS may end an app in the background without telling it: that session did not crash (LynxApplication::suspended)
+constexpr const char* backgroundStep = "in the background";
+constexpr const char* foregroundStep = "back in front";
+bool endedInBackground (const juce::StringArray& steps)
+{
+    for (int i = steps.size(); --i >= 0;)
+    {
+        if (steps[i].contains ("crashed: ") || steps[i].endsWith (foregroundStep))
+            return false;
+        if (steps[i].endsWith (backgroundStep))
+            return true;
+    }
+    return false;
+}
+#endif
+
 juce::String collectUncleanSessions()
 {
     juce::String lastStep;
@@ -924,6 +950,13 @@ juce::String collectUncleanSessions()
         const auto start = (std::uint64_t) values["start"].getLargeIntValue();
         if (pid == lynx::crashguard::processId() || lynx::crashguard::processRunning (pid, start))
             continue; // this run, or another LYNX window still open
+       #if defined(LYNX_IPAD)
+        if (endedInBackground (steps))
+        {
+            file.deleteFile();
+            continue;
+        }
+       #endif
 
         lynx::PluginHost::settingsFolder().getChildFile ("crash-history.log")
             .appendText (juce::Time::getCurrentTime().toISO8601 (true) + "  previous session ended without closing\n" + text + "\n");
@@ -945,6 +978,7 @@ juce::String collectUncleanSessions()
 }
 } // namespace
 
+#if LYNX_COMMAND_LINE_MODES
 // --uiperf (round 173f, discussion #10): a mixer fader dragged up and down with the mouse while the pattern plays. A
 // high-resolution timer delivers 125 moves a second to the message thread through the window's own mouse path
 // (ComponentPeer::handleMouseEvent), at most one waiting at a time as Windows does with WM_MOUSEMOVE; every frame the
@@ -1156,6 +1190,7 @@ struct UiPerfLatency
         return text;
     }
 };
+#endif // LYNX_COMMAND_LINE_MODES
 
 class LynxApplication final : public juce::JUCEApplication
 {
@@ -1233,8 +1268,9 @@ public:
         // Round 190xd (audit W6 J-fileAssociation, owner decision 4: FL opens a double-clicked project in the FL already
         // running): a start whose first argument is a file hands it to the LYNX SHARE window already running and quits,
         // before anything of its own starts (ui/LynxWindows.h handOff; Settings › General › Start-up turns it off; File ›
-        // Open in new window passes --new-window). macOS hands files to the running app itself (anotherInstanceStarted).
-       #if ! JUCE_MAC
+        // Open in new window passes --new-window). macOS hands files to the running app itself (anotherInstanceStarted), and
+        // so does iPadOS (JUCE fix 700).
+       #if ! JUCE_MAC && ! JUCE_IOS
         if (const auto args = juce::StringArray::fromTokens (commandLine, true); ! args.contains ("--new-window"))
         {
             if (! startupBlock ([&] (bool& wentOn) {
@@ -1284,6 +1320,7 @@ public:
         lynx::SampleLibrary::setSoundFileDecoder ([] (const juce::File& file) { return lynx::videotracks::soundFileWav (file); });
         // round 190ci: also for a fault on a stack Windows cannot walk, which never reaches that handler (Windows)
         lynx::crashguard::setUnwalkableFaultHandler (onCrash);
+       #if LYNX_COMMAND_LINE_MODES
         if (const auto args = juce::StringArray::fromTokens (commandLine, true); args.contains ("--faulttest"))
         {
             if (! startupBlock ([&] (bool& wentOn) {
@@ -1374,6 +1411,7 @@ public:
             lynx::crashguard::quietCrashReports();
             lynx::runRecoveryChild (args);
         }
+       #endif
         if (! sanitizerOwnsSignals())
             lynx::crashguard::hardenSignals(); // issue #115: stack overflows and SIGTERM / SIGHUP leave a trace (Linux / macOS)
         // issue #359 (round 190th): what LYNX opened so far (JUCE's message socket pair, the end-signal pipe, ...) is not
@@ -1454,6 +1492,7 @@ public:
             lookAndFeel.refreshColours();
         }
 
+       #if LYNX_COMMAND_LINE_MODES // (every mode from here to --render)
         if (args.contains ("--showcase"))
         {
             // LYNX's own demo project (README screenshots): --showcase output.lynx [pattern]
@@ -9545,6 +9584,7 @@ public:
             runRender (args[i + 1].unquoted(), args[i + 2].unquoted(), args[i + 3].getDoubleValue());
             return;
         }
+       #endif // LYNX_COMMAND_LINE_MODES
 
         // Round 190xq (audit W6-L-1): the normal start with no usable X display (a Wayland session without XWayland, SSH
         // without X forwarding, a stale DISPLAY) crashed in createMainWindow (no screen to centre on). Now a clear message
@@ -10413,7 +10453,9 @@ public:
 
     void shutdown() override
     {
+       #if LYNX_COMMAND_LINE_MODES
         parityShow.reset(); // (LYNX_PARITYSHOT_SHOW's window, before the engine it shows)
+       #endif
         if (relaunched || updateHelper || handedOff)
             return; // the copy that ran owns the session (its crash notes stay for the next start; round 190xd: the window that took the file)
 
@@ -10477,6 +10519,30 @@ public:
             quit();
     }
 
+   #if defined(LYNX_IPAD)
+    // iPadOS freezes an app in the background and may end it there without a word: a backup copy of a changed project and
+    // the settings still on their way to the disk are written first, and the session's last step says where it was
+    void suspended() override
+    {
+        if (mainWindow == nullptr)
+            return;
+        if (lynx::exportdone::beforeExport)
+            lynx::exportdone::beforeExport(); // (MainComponent::backupBeforeExport: the backup an export starts with)
+        lynx::safewrite::flushPendingWrites (2000);
+        heartbeat.stopTimer();
+        lynx::crashguard::stopHangWatch(); // (a frozen app does not hang)
+        lynx::crashguard::note (backgroundStep);
+    }
+
+    void resumed() override
+    {
+        if (mainWindow == nullptr)
+            return;
+        lynx::crashguard::note (foregroundStep);
+        startHangWatch();
+    }
+   #endif
+
 private:
     // round 157a: a frozen UI (Windows' "not responding") writes the message thread's stack to autosave\hang <time>.txt
     // and a session step, so a freeze can be told apart from a crash and located. The timer is the heartbeat.
@@ -10507,6 +10573,7 @@ private:
     juce::StringArray safeStartSetAside; // the settings files it renamed (beginSafeStartIfNeeded)
     juce::String cleanStartFolder; // a clean start: the folder the settings moved into (moveForCleanStart)
 
+   #if LYNX_COMMAND_LINE_MODES
     // LYNX_PROFILE_DIR=<folder> LYNX --lv2scantest report.txt (Linux, issue #85): the LV2 scan's promise, with real child
     // processes. A new PluginHost per step, as every start of LYNX has. The LV2 folders of the machine are read too.
     void runLv2ScanTest (const juce::String& reportPath)
@@ -10888,6 +10955,7 @@ private:
         } ends { (int) at.line(), started };
         return body();
     }
+   #endif // LYNX_COMMAND_LINE_MODES
     // Round 190xd: the same for initialise's longer blocks (command-line tests and start-up steps). Its frame held every
     // block's locals at once: 1.6 MB in Release (GCC; a Windows main thread has 1 MB) and 24 MB under ASan. A block that
     // returned from initialise still does: startupBlock is false unless the block ran to its end (wentOn).
@@ -10895,6 +10963,7 @@ private:
     LYNX_SELFTEST_NOINLINE static bool startupBlock (Body&& body) { bool wentOn = false; body (wentOn); return wentOn; }
     // (and an engine stays small enough for a block's stack: 1,530,368 bytes before round 190xd, about 330 KB since)
     static_assert (sizeof (lynx::AudioEngine) < 512 * 1024, "AudioEngine grew past 512 KB: keep its large members on the heap");
+   #if LYNX_COMMAND_LINE_MODES
     void runSelfTest (const juce::String& reportPath, const juce::String& demoProjectPath)
     {
         selfTestPlanStart (juce::JUCEApplication::getCommandLineParameterArray()); // (round 191h: timing file, --selftest-group)
@@ -49700,6 +49769,7 @@ private:
         if (auto out = file.createOutputStream())
             png.writeImageToStream (lynx::shot::snapshot (c), *out);
     }
+   #endif // LYNX_COMMAND_LINE_MODES
 
     class MainWindow final : public juce::DocumentWindow
     {
@@ -49732,6 +49802,9 @@ private:
 
             centreWithSize (getWidth(), getHeight());
 
+           #if defined(LYNX_IPAD)
+            maximiseOnReveal = true; // (the whole display, always: no place of its own to come back to)
+           #else
             // where it was last time (round 167v); the first start opens maximized, the Playlist filling the screen
             // with the Browser at the left and the Channel Rack above it, like FL Studio's first start
             const auto saved = stateFile().loadFileAsString().trim();
@@ -49742,6 +49815,7 @@ private:
             maximiseOnReveal = (firstStart || saved.startsWithIgnoreCase ("fs")) && ! lynx::startupguard::active();
             if (saved.isNotEmpty())
                 restoreWindowStateFromString (saved.startsWithIgnoreCase ("fs") ? saved.substring (2).trim() : saved);
+           #endif
         }
 
         // Shows the window (built hidden while the splash screen is up).

@@ -54,7 +54,7 @@ std::string env (const char* name) { return juce::SystemStats::getEnvironmentVar
 // One POST; true when the server took it (2xx). Never retried: a body that could not go is dropped.
 bool post (const juce::String& body, int timeoutSeconds)
 {
-    if (offline::enabled())
+    if (! available || offline::enabled())
         return false;
     const auto url = endpoint();
     if (url.startsWithIgnoreCase ("file:"))
@@ -147,11 +147,13 @@ std::int64_t endStartedMs = 0;
 
 bool enabled()
 {
-    return safewrite::loadTextLatest (switchFile()).trim() == "1";
+    return available && safewrite::loadTextLatest (switchFile()).trim() == "1";
 }
 
 void setEnabled (bool on)
 {
+    if (! available) // (the iPad port)
+        return;
     safewrite::saveSetting (switchFile(), on ? "1\n" : "0\n");
     if (! on)
     {

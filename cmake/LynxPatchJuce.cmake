@@ -709,6 +709,16 @@
 #    and placed there, or got that monitor's scale. The lookup divides by the global scale now, as logicalToPhysical's own
 #    arithmetic does. Nothing changes at a UI scale of 100 %. LYNX_FIX680=0 turns it off (A/B).
 
+# 700. (iPad port) iPadOS only, juce_gui_basics/native/juce_Windowing_ios.mm: the app delegate had no application:openURL:options:,
+#    so a project tapped in the Files app opened LYNX without it. The file goes to anotherInstanceStarted, as macOS's Finder
+#    hands files over. A document is opened in place, where it is: the access iPadOS gives with it is kept until LYNX ends,
+#    because the project stays open and is saved there. When the tap starts LYNX, iPadOS calls this after
+#    applicationDidFinishLaunching, in which initialise() ran; src/Main.cpp keeps the file until its window is there.
+# 701. (iPad port) iPadOS only, juce_gui_basics/native/juce_FileChooser_ios.mm: the file chooser's UTType objects are autoreleased,
+#    and NSUniquePtr released them once more. They are retained for it.
+# 702. (iPad port) iPadOS only, juce_gui_basics/native/juce_UIViewComponentPeer_ios.mm: a hardware keyboard's letters came as
+#    lower-case key codes; macOS, Windows and Linux give the upper-case letter, which LYNX's key maps hold.
+
 # Used by CMake (lynx_patch_juce on the fetched JUCE) and by scripts/build-windows-zig.sh, which runs this file with
 # `cmake -DJUCE_DIR=<a copy of JUCE's juce_gui_basics module> -P cmake/LynxPatchJuce.cmake`.
 
@@ -1724,6 +1734,24 @@ function(lynx_patch_juce_file file)
         lynx_juce_fix("programs started are counted (fix 510)" "LYNX patch (round 191p, fix 510)"
             "bool ChildProcess::start (const StringArray& args, int streamFlags)|NL|{|NL|    if (args.size() == 0)|NL|        return false;|NL||NL|    activeProcess.reset (new ActiveProcess (args, streamFlags));"
             "// LYNX patch (round 191p, fix 510): every program ChildProcess starts, counted (LYNX's RAM readout lists the process|NL|// tree again when it moves, ui/Toolbar.cpp)|NL|std::atomic<uint32> lynxChildProcessStarts { 0 };|NL||NL|bool ChildProcess::start (const StringArray& args, int streamFlags)|NL|{|NL|    if (args.size() == 0)|NL|        return false;|NL||NL|   #if JUCE_IOS // (iPad port: iPadOS starts no programs, src/platform/ProgramStarts.h)|NL|    return false;|NL|   #endif|NL||NL|    lynxChildProcessStarts.fetch_add (1, std::memory_order_relaxed);|NL|    activeProcess.reset (new ActiveProcess (args, streamFlags));")
+    elseif(file MATCHES "juce_Windowing_ios.mm$")
+        lynx_juce_fix("files opened from the Files app (fix 700)" "LYNX patch (iPad port, fix 700)"
+            "- (void) applicationDidReceiveMemoryWarning: (UIApplication*) application|NL|{"
+            "// LYNX patch (iPad port, fix 700): a file opened from the Files app; its access is kept until the app ends|NL|- (BOOL) application: (UIApplication*) application openURL: (NSURL*) url options: (NSDictionary<UIApplicationOpenURLOptionsKey, id>*) options|NL|{|NL|    ignoreUnused (application, options);|NL||NL|    auto* app = JUCEApplicationBase::getInstance();|NL||NL|    if (app == nullptr || ! [url isFileURL])|NL|        return NO;|NL||NL|    [url startAccessingSecurityScopedResource];|NL|    app->anotherInstanceStarted (nsStringToJuce ([url path]).quoted());|NL|    return YES;|NL|}|NL||NL|- (void) applicationDidReceiveMemoryWarning: (UIApplication*) application|NL|{")
+    elseif(file MATCHES "juce_FileChooser_ios.mm$")
+        lynx_juce_fix("the file chooser's types are retained (fix 701, folder)" "[[UTType typeWithIdentifier: @\"public.folder\"] retain]"
+            "ptr {[UTType typeWithIdentifier: @\"public.folder\"]}"
+            "ptr {[[UTType typeWithIdentifier: @\"public.folder\"] retain]}")
+        lynx_juce_fix("the file chooser's types are retained (fix 701, any file)" "[[UTType typeWithIdentifier: @\"public.data\"] retain]"
+            "ptr {[UTType typeWithIdentifier: @\"public.data\"]}"
+            "ptr {[[UTType typeWithIdentifier: @\"public.data\"] retain]}")
+        lynx_juce_fix("the file chooser's types are retained (fix 701, extensions)" "[[UTType typeWithFilenameExtension: juceStringToNS (extension)] retain]"
+            "ptr {[UTType typeWithFilenameExtension: juceStringToNS (extension)]}"
+            "ptr {[[UTType typeWithFilenameExtension: juceStringToNS (extension)] retain]}")
+    elseif(file MATCHES "juce_UIViewComponentPeer_ios.mm$")
+        lynx_juce_fix("a hardware keyboard's letters are upper-case key codes (fix 702)" ".value_or ((int) CharacterFunctions::toUpperCase (unmodified[0]))"
+            ".value_or (unmodified[0])"
+            ".value_or ((int) CharacterFunctions::toUpperCase (unmodified[0]))")
     elseif(file MATCHES "juce_ConnectedChildProcess.cpp$")
         # --- fix 660 (round 192a): the connection between LYNX and a plugin's own process. JUCE calls it lost after a time without
         #    a ping, whose thread has a low priority, or without any data: a healthy plugin was cut off when every core was busy
@@ -1812,6 +1840,11 @@ function(lynx_patch_juce juce_dir)
     # (macOS only, round 190vq: a Linux or Windows configure never rewrites it in a JUCE checkout that others share)
     if(APPLE)
         lynx_patch_juce_file("${juce_dir}/modules/juce_gui_basics/native/juce_NSViewComponentPeer_mac.mm") # (fix 67)
+    endif()
+    if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+        lynx_patch_juce_file("${juce_dir}/modules/juce_gui_basics/native/juce_Windowing_ios.mm") # (fix 700)
+        lynx_patch_juce_file("${juce_dir}/modules/juce_gui_basics/native/juce_FileChooser_ios.mm") # (fix 701)
+        lynx_patch_juce_file("${juce_dir}/modules/juce_gui_basics/native/juce_UIViewComponentPeer_ios.mm") # (fix 702)
     endif()
     lynx_patch_juce_file("${juce_dir}/modules/juce_events/interprocess/juce_ConnectedChildProcess.cpp") # (fix 660)
     lynx_patch_juce_file("${juce_dir}/modules/juce_events/interprocess/juce_InterprocessConnection.cpp") # (fix 660)
