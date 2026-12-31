@@ -12,7 +12,8 @@ An iPad app can only be built with Xcode on macOS. The development computer runs
 | `.github/workflows/ipad-ipa.yml` | The pipeline |
 | `ipad/cmake/ipad-arm64.cmake` | Target: arm64, iPadOS 16.0 or later |
 | `ipad/config/Info-iPad.plist` | Landscape, iPad only, background audio, Files app, permission texts |
-| `ipad/scripts/build.sh` | Configures and compiles (`core` or `app`) |
+| `ipad/scripts/build.sh` | Configures and compiles (`core`, `configure` or `app`) |
+| `ipad/scripts/fetch-juce.sh` | Downloads JUCE 8.0.4 and checks its SHA-256 |
 | `ipad/scripts/package-ipa.sh` | Makes the IPA and, with a certificate, signs it |
 | `ipad/scripts/verify-ipa.sh` | Refuses an IPA that is not a real iPad build |
 

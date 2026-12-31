@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # Builds LYNX SHARE for iPad (arm64 device). macOS with Xcode only.
-#   ipad/scripts/build.sh core   the JUCE-free engine library (lynx_core)
-#   ipad/scripts/build.sh app    LYNX.app
+#   ipad/scripts/build.sh core        the JUCE-free engine library (lynx_core)
+#   ipad/scripts/build.sh configure   sets the app target up and checks its Info.plist; compiles nothing of LYNX
+#   ipad/scripts/build.sh app         LYNX.app
 # Environment: BUILD_DIR (build-ipad), JUCE_DIR (a JUCE 8.0.4 tree; else CMake downloads it), JOBS (2), LOG_DIR (ipad-logs)
 set -euo pipefail
 
-stage="${1:?usage: build.sh core|app}"
+stage="${1:?usage: build.sh core|configure|app}"
 case "$stage" in
   core) app=OFF; target=lynx_core ;;
+  configure) app=ON; target= ;;
   app)  app=ON;  target=LYNX ;;
   *) echo "unknown stage: $stage" >&2; exit 2 ;;
 esac
@@ -33,6 +35,15 @@ if command -v ccache > /dev/null; then
 fi
 
 cmake "${args[@]}" 2>&1 | tee "$logs/configure-$stage.log"
+
+if [[ "$stage" == configure ]]; then
+  plist="$(find "$build" -path "*/LYNX/Info.plist" -print -quit)"
+  [[ -n "$plist" ]] || { echo "error: JUCE wrote no Info.plist for the app" >&2; exit 1; }
+  cp "$plist" "$logs/Info.plist"
+  python3 ipad/scripts/ipad_plist.py merge "$logs/Info.plist" ipad/config/Info-iPad.plist
+  python3 ipad/scripts/ipad_plist.py check "$logs/Info.plist"
+  exit 0
+fi
 
 # Upstream measured 3.0 GB of compiler memory for Main.cpp on this 7 GB runner: it is compiled alone
 if [[ "$stage" == app ]]; then

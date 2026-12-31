@@ -11,6 +11,11 @@ project(LYNX VERSION 0.1.35.1 LANGUAGES C CXX)
 # release.yml refuses a tag whose suffix is not this stage. Earlier releases were "alpha" (v0.1.0-alpha ... v0.1.33-alpha).
 set(LYNX_RELEASE_STAGE "beta")
 
+# The iPad port (ROADMAP.md): sets LYNX_IPAD and holds the iPad's side of the app target
+if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+    include(${CMAKE_CURRENT_SOURCE_DIR}/ipad/cmake/LynxIpad.cmake)
+endif()
+
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
@@ -506,6 +511,11 @@ endif()
 target_include_directories(lynx_ysfx PUBLIC ${YSFX_DIR}/include PRIVATE ${YSFX_DIR}/sources ${YSFX_DIR}/thirdparty/WDL/source ${YSFX_DIR}/thirdparty/dr_libs)
 target_compile_definitions(lynx_ysfx PUBLIC YSFX_API= PRIVATE YSFX_NO_GFX WDL_FFT_REALSIZE=8 WDL_LINEPARSE_ATOF=ysfx_wdl_atof NSEEL_ATOF=ysfx_wdl_atof
     $<$<BOOL:${WIN32}>:NOMINMAX YSFX_NO_FTS _CRT_SECURE_NO_WARNINGS _CRT_NONSTDC_NO_WARNINGS> $<$<NOT:$<BOOL:${WIN32}>>:_FILE_OFFSET_BITS=64>)
+if(LYNX_IPAD)
+    # iPadOS runs no code made at run time: EEL2's interpreter instead of its arm64 code generator (which compiles, but
+    # whose first script would crash)
+    target_compile_definitions(lynx_ysfx PRIVATE EEL_TARGET_PORTABLE)
+endif()
 set_target_properties(lynx_ysfx PROPERTIES CXX_STANDARD 17 C_STANDARD 11 POSITION_INDEPENDENT_CODE ON
     C_VISIBILITY_PRESET hidden CXX_VISIBILITY_PRESET hidden)
 target_compile_options(lynx_ysfx PRIVATE $<$<NOT:$<C_COMPILER_ID:MSVC>>:-fsigned-char -w>)
@@ -680,6 +690,9 @@ if(LYNX_BUILD_APP)
     # made LYNX the default program of .flp and .mid)
     include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/LynxFileTypes.cmake)
 
+    if(LYNX_IPAD)
+        lynx_ipad_app_args(LYNX_IPAD_APP_ARGS "${LYNX_MAC_DOCUMENT_TYPES}")
+    endif()
     juce_add_gui_app(LYNX
         PRODUCT_NAME "LYNX"
         COMPANY_NAME "Ka1-S"
@@ -693,7 +706,8 @@ if(LYNX_BUILD_APP)
         MICROPHONE_PERMISSION_ENABLED TRUE
         MICROPHONE_PERMISSION_TEXT "LYNX SHARE records audio from your microphone or audio interface when you arm a track and press Record."
         HARDENED_RUNTIME_ENABLED FALSE
-        PLIST_TO_MERGE "<plist><dict><key>CFBundleName</key><string>LYNX SHARE</string><key>CFBundleDisplayName</key><string>LYNX SHARE</string><key>LSMinimumSystemVersion</key><string>11.0</string><key>NSHighResolutionCapable</key><true/>${LYNX_MAC_DOCUMENT_TYPES}</dict></plist>")
+        PLIST_TO_MERGE "<plist><dict><key>CFBundleName</key><string>LYNX SHARE</string><key>CFBundleDisplayName</key><string>LYNX SHARE</string><key>LSMinimumSystemVersion</key><string>11.0</string><key>NSHighResolutionCapable</key><true/>${LYNX_MAC_DOCUMENT_TYPES}</dict></plist>"
+        ${LYNX_IPAD_APP_ARGS})
 
     # (a list: the plugin build, cmake/LynxPlugins.cmake, compiles the same sources without Main.cpp)
     set(LYNX_APP_SOURCES
@@ -1051,9 +1065,9 @@ if(LYNX_BUILD_APP)
     target_compile_definitions(LYNX PRIVATE
         JUCE_WEB_BROWSER=0
         JUCE_USE_CURL=0
-        JUCE_PLUGINHOST_VST3=1
+        JUCE_PLUGINHOST_VST3=$<NOT:$<BOOL:${LYNX_IPAD}>>
         # ARA 2 hosting (round 190kx): Celemony's ARA SDK 2.1 headers and library sources in third_party/ara (Apache-2.0)
-        JUCE_PLUGINHOST_ARA=1
+        JUCE_PLUGINHOST_ARA=$<NOT:$<BOOL:${LYNX_IPAD}>>
         # MP3 is read by LYNX (src/engine/Mp3Format, minimp3; round 157b), not by JUCE's MP3AudioFormat
         JUCE_USE_MP3AUDIOFORMAT=0
         JUCE_APPLICATION_NAME_STRING="$<TARGET_PROPERTY:LYNX,JUCE_PRODUCT_NAME>"
@@ -1068,6 +1082,8 @@ if(LYNX_BUILD_APP)
         target_link_libraries(LYNX PRIVATE ws2_32 iphlpapi) # Ableton Link's sockets and network interfaces (round 190gl)
         # the system's video decoder (round 174d) and AAC encoder (M4A export, engine/AacEncoderWindows.cpp)
         target_link_libraries(LYNX PRIVATE mfplat mfreadwrite mfuuid propsys)
+    elseif(LYNX_IPAD)
+        lynx_ipad_configure_app(LYNX)
     elseif(APPLE)
         target_compile_definitions(LYNX PRIVATE JUCE_PLUGINHOST_AU=1)
         # the system's video decoder (round 174d, ui/VideoMediaMac.mm; manual retain / release)

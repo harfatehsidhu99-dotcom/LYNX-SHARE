@@ -1,6 +1,6 @@
 # LYNX SHARE for iPad: compiles for arm64 iPadOS and packages LYNX-iPad.ipa (unsigned, for Sideloadly). See BUILD_IPA.md.
 #
-#   core   every run: the JUCE-free engine library. Fast feedback while porting.
+#   core   every run: the JUCE-free engine library, and the app target set up but not compiled. Fast feedback while porting.
 #   app    on request: LYNX.app, then the IPA. Upstream's cold macOS build of the same sources took 4.5-5 h on this
 #          runner and GitHub stops a job at 6 h, so the compiler cache is saved even when the build fails or runs out of
 #          time, and the next run goes on from there.
@@ -33,8 +33,6 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  JUCE_VERSION: 8.0.4
-  JUCE_SHA256: 0effe9823a6fd8a4f98e5c08be7d308350e417b2d15dcf34011e778fefbbf005
   CCACHE_DIR: ${{ github.workspace }}/.ccache
   CCACHE_COMPILERCHECK: content
 
@@ -59,6 +57,12 @@ jobs:
           restore-keys: ccache-ipad-core-
       - name: Build
         run: ipad/scripts/build.sh core
+      - name: JUCE (checksum verified)
+        if: ${{ !cancelled() }}
+        run: ipad/scripts/fetch-juce.sh "$RUNNER_TEMP/juce"
+      - name: App target and Info.plist
+        if: ${{ !cancelled() }}
+        run: JUCE_DIR="$RUNNER_TEMP/juce" ipad/scripts/build.sh configure
       - uses: actions/cache/save@v4
         if: always()
         with:
@@ -97,10 +101,7 @@ jobs:
           key: ccache-ipad-app-${{ github.run_id }}
           restore-keys: ccache-ipad-app-
       - name: JUCE (checksum verified)
-        run: |
-          curl -fsSL -o juce.tar.gz "https://github.com/juce-framework/JUCE/archive/refs/tags/$JUCE_VERSION.tar.gz"
-          echo "$JUCE_SHA256  juce.tar.gz" | shasum -a 256 -c -
-          mkdir -p "$RUNNER_TEMP/juce" && tar xzf juce.tar.gz -C "$RUNNER_TEMP/juce" --strip-components 1 && rm juce.tar.gz
+        run: ipad/scripts/fetch-juce.sh "$RUNNER_TEMP/juce"
       - name: Build
         timeout-minutes: 320 # (below the job's limit, so the cache is still saved)
         run: JUCE_DIR="$RUNNER_TEMP/juce" ipad/scripts/build.sh app
