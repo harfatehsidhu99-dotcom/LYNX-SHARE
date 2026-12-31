@@ -1901,7 +1901,11 @@ private:
     double workClockCheckedMs = 0.0;
     void workClockTick();
     std::unique_ptr<juce::Component> touchSuggestion;
-    bool touchMadeLarge = false; // Touch mode switched Large controls on (and switches them off again)
+    bool touchMadeLarge = false;
+   #if JUCE_IOS
+    bool ipadTouchLayoutSeen = false; // (the iPad's start layout was applied once)
+   #endif
+    // Touch mode switched Large controls on (and switches them off again)
     void hideTouchSuggestion();
     void placeTouchSuggestion();
 

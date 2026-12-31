@@ -86,6 +86,8 @@ bool alive (int pid)
     const auto live = GetExitCodeProcess (h, &code) && code == STILL_ACTIVE;
     CloseHandle (h);
     return live;
+#elif JUCE_IOS
+    return pid == (int) ::getpid(); // (one app, one window: an earlier session's entry is a left-over)
 #else
     return ::kill ((pid_t) pid, 0) == 0 || errno == EPERM;
 #endif

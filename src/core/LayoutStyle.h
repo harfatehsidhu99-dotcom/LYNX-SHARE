@@ -83,7 +83,11 @@ inline bool shortToolSets = true;
 // "clipLaunchWorkflow", which is read only when no "layoutStyle" line was seen.
 struct SettingsReader
 {
+   #if defined(LYNX_IPAD) // (the iPad starts in the one-window layout made for touch)
+    Style style = Style::simple;
+   #else
     Style style = Style::pattern;
+   #endif
     bool sawStyle = false;
 
     void legacyFlag (bool clipLaunch) noexcept

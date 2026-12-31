@@ -228,6 +228,9 @@ extern bool (*lynxMenuShortcutHook) (const KeyPress& key); // (issue #533: cmake
 #include "ui/WrapperMenu.h"
 #include "ui/I18n.h"
 #include "ui/RestartApp.h"
+#if JUCE_IOS
+ #include "ui/IpadSoundReport.h"
+#endif
 #include "ui/CouldNotOpen.h"
 #include "core/TextFit.h"
 #include "ui/Theme.h"
@@ -1857,6 +1860,23 @@ MainComponent::MainComponent (AudioEngine& e, bool restoreUserSettings)
         n.text = tr ("{0} is back: LYNX SHARE uses it again", { device });
         ui::notify (std::move (n));
     };
+   #if JUCE_IOS
+    // once: the Simple layout with Touch mode, also for settings saved before they were the iPad's start (View > Layout
+    // style and View > Touch mode change them for good)
+    if (! ipadTouchLayoutSeen)
+    {
+        ipadTouchLayoutSeen = true;
+        ui::touchmode::enabled() = ui::touchmode::asked() = touchMadeLarge = true;
+        ui::simplelook::largeControls() = true;
+        startStyle.style = layoutstyle::Style::pattern;
+        setLayoutStyle (layoutstyle::Style::simple);
+        playlist.simpleLookChanged();
+        if (simpleWorkflow != nullptr)
+            simpleWorkflow->lookChanged();
+        saveUiSettings();
+    }
+    ipadsound::start (engine); // (Documents/LYNX/Sound report.txt)
+   #endif
     if (startStyle.style != layoutstyle::Style::pattern)
         setLayoutStyle (startStyle.style, false); // (the saved workspace layout is already this style's)
     updateGamepad(); // (round 184a, S16: only when the option is on)
@@ -5770,6 +5790,10 @@ void MainComponent::loadUiSettings()
             ui::touchmode::asked() = on;
         else if (key == "touchModeLarge")
             touchMadeLarge = on;
+       #if JUCE_IOS
+        else if (key == "ipadTouchLayout")
+            ipadTouchLayoutSeen = on;
+       #endif
         else if (key == "followPlaylist" || key == "followPianoRoll")
             EditorGlobals::get().setFollowing (key == "followPianoRoll", on, false);
         else if (key == "playlistContinuousScroll")
@@ -6170,6 +6194,9 @@ void MainComponent::saveUiSettings()
                                       + "\ntouchMode=" + juce::String (ui::touchmode::enabled() ? 1 : 0) // (round 190pm, P23)
                                       + "\ntouchModeAsked=" + juce::String (ui::touchmode::asked() ? 1 : 0)
                                       + "\ntouchModeLarge=" + juce::String (touchMadeLarge ? 1 : 0)
+                                     #if JUCE_IOS
+                                      + "\nipadTouchLayout=" + juce::String (ipadTouchLayoutSeen ? 1 : 0)
+                                     #endif
                                       + "\nfollowPlaylist=" + juce::String (EditorGlobals::get().isFollowing (false) ? 1 : 0)
                                       + "\nplaylistContinuousScroll=" + juce::String (EditorGlobals::get().isContinuousScroll() ? 1 : 0)
                                       + "\nfollowPianoRoll=" + juce::String (EditorGlobals::get().isFollowing (true) ? 1 : 0)

@@ -18,6 +18,10 @@ on:
         description: 'Build the app and the IPA (hours when the cache is cold)'
         type: boolean
         default: false
+      simulator:
+        description: 'Run the app in an iPad simulator: screenshots and a sound check'
+        type: boolean
+        default: false
   push:
     branches: [ipad-port]
     paths:
@@ -32,7 +36,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ipad-${{ github.ref }}-${{ inputs.app && 'app' || 'core' }}
+  group: ipad-${{ github.ref }}-${{ inputs.app && 'app' || inputs.simulator && 'simulator' || 'core' }}
   cancel-in-progress: ${{ !inputs.app }} # (a second app run waits for the first)
 
 defaults:
@@ -46,7 +50,7 @@ env:
 jobs:
   core:
     name: Engine library (iPad arm64)
-    if: ${{ !inputs.app }}
+    if: ${{ !inputs.app && !inputs.simulator }}
     runs-on: macos-15-intel # (the same Xcodes; GitHub's arm64 Macs were all taken, 31 December 2026)
     timeout-minutes: 120
     env:
@@ -158,4 +162,50 @@ jobs:
         with:
           name: ipad-app-logs
           path: ipad-logs
+          retention-days: 30
+
+  simulator:
+    name: iPad simulator
+    if: ${{ inputs.simulator }}
+    runs-on: macos-15-intel
+    timeout-minutes: 300
+    env:
+      CCACHE_MAXSIZE: 2G
+      JOBS: 4
+      SIMULATOR: 1
+    steps:
+      - uses: actions/checkout@v5
+      - name: Xcode
+        run: ipad/scripts/select-xcode.sh
+      - name: Build tools
+        run: ipad/scripts/build-tools.sh "$RUNNER_TEMP/tools"
+      - uses: actions/cache/restore@v4
+        with:
+          path: .ccache
+          key: ccache-ipad-simulator-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ccache-ipad-simulator-
+      - name: JUCE (checksum verified)
+        run: ipad/scripts/fetch-juce.sh "$RUNNER_TEMP/juce"
+      - name: Build
+        run: JUCE_DIR="$RUNNER_TEMP/juce" ipad/scripts/build.sh app
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: .ccache
+          key: ccache-ipad-simulator-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Run
+        timeout-minutes: 20
+        run: |
+          app="$(find build-ipad-app-simulator/LYNX_artefacts -maxdepth 3 -type d -name LYNX.app -print -quit)"
+          ipad/scripts/simulator.sh "$app" ipad-simulator
+      - name: Errors
+        if: always()
+        run: ipad/scripts/summarise-errors.sh ipad-logs >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ipad-simulator
+          path: |
+            ipad-simulator
+            ipad-logs
           retention-days: 30

@@ -17,12 +17,20 @@ namespace lynx::ui::touchmode
 {
 bool& enabled()
 {
+   #if JUCE_IOS
+    static bool on = true;
+   #else
     static bool on = false;
+   #endif
     return on;
 }
 bool& asked()
 {
+   #if JUCE_IOS // (nothing to suggest: it is on)
+    static bool on = true;
+   #else
     static bool on = false;
+   #endif
     return on;
 }
 bool& simpleLayout()
@@ -40,6 +48,8 @@ int touchScreenPoints()
 {
 #if JUCE_WINDOWS
     return GetSystemMetrics (95 /* SM_MAXIMUMTOUCHES, Windows 7+ */);
+#elif JUCE_IOS
+    return 11; // (an iPad's screen)
 #else
     return 0; // (Linux / macOS: the first finger seen on the window suggests it)
 #endif

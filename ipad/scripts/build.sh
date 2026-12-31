@@ -5,6 +5,7 @@
 #   ipad/scripts/build.sh objects <path>...     after configure: compiles only these source files or folders of the app
 #                                 (an absolute path: outside the repository, such as JUCE's modules)
 #   ipad/scripts/build.sh app         LYNX.app
+# SIMULATOR=1: the same for this Mac's iPad simulator (ipad/scripts/simulator.sh), in folders of their own.
 # Environment: BUILD_DIR (build-ipad), JUCE_DIR (a JUCE 8.0.4 tree; else CMake downloads it), JOBS (2), LOG_DIR (ipad-logs)
 set -euo pipefail
 
@@ -22,6 +23,7 @@ cd "$(dirname "$0")/../.."
 build="${BUILD_DIR:-build-ipad}-app" # (one folder for all of the app's stages: the same paths, so the compiler cache fits)
 [[ "$stage" != core ]] || build="${BUILD_DIR:-build-ipad}-core"
 logs="${LOG_DIR:-ipad-logs}"
+[[ -z "${SIMULATOR:-}" ]] || build="$build-simulator"
 jobs="${JOBS:-2}"
 mkdir -p "$logs"
 
@@ -51,7 +53,10 @@ if (( ${sdk%%.*} >= 27 )); then
   exit 1
 fi
 
-args=(-C ipad/cmake/ipad-arm64.cmake -S . -B "$build" -G Ninja -DLYNX_BUILD_APP="$app")
+args=()
+# (given before the -C file, whose cache values do not replace them)
+[[ -z "${SIMULATOR:-}" ]] || args+=(-DCMAKE_OSX_SYSROOT=iphonesimulator "-DCMAKE_OSX_ARCHITECTURES=$(uname -m)")
+args+=(-C ipad/cmake/ipad-arm64.cmake -S . -B "$build" -G Ninja -DLYNX_BUILD_APP="$app")
 [[ -n "${JUCE_DIR:-}" ]] && args+=("-DFETCHCONTENT_SOURCE_DIR_JUCE=$JUCE_DIR")
 if command -v ccache > /dev/null; then
   for lang in C CXX OBJC OBJCXX; do args+=("-DCMAKE_${lang}_COMPILER_LAUNCHER=ccache"); done
