@@ -19,7 +19,8 @@ case "$stage" in
 esac
 
 cd "$(dirname "$0")/../.."
-build="${BUILD_DIR:-build-ipad}-${stage/objects/configure}"
+build="${BUILD_DIR:-build-ipad}-app" # (one folder for all of the app's stages: the same paths, so the compiler cache fits)
+[[ "$stage" != core ]] || build="${BUILD_DIR:-build-ipad}-core"
 logs="${LOG_DIR:-ipad-logs}"
 jobs="${JOBS:-2}"
 mkdir -p "$logs"
@@ -73,8 +74,8 @@ if [[ "$stage" == configure ]]; then
   exit 0
 fi
 
-# Upstream measured 3.0 GB of compiler memory for Main.cpp on this 7 GB runner: it is compiled alone
-if [[ "$stage" == app ]]; then
+# Upstream measured 3.0 GB of compiler memory for Main.cpp: on a small Mac (GitHub's arm64 runners have 7 GB) it is compiled alone
+if [[ "$stage" == app ]] && (( $(sysctl -n hw.memsize) < 10000000000 )); then
   cmake --build "$build" --target CMakeFiles/LYNX.dir/src/Main.cpp.o -- -j 1 2>&1 | tee "$logs/build-main.log" || true
 fi
 

@@ -5,7 +5,7 @@
 # Unsigned (default):  LYNX-iPad.ipa, for Sideloadly, which signs it with your Apple ID.
 # Signed:              LYNX-iPad-signed.ipa, when SIGN_IDENTITY and PROVISIONING_PROFILE (a .mobileprovision) are set.
 # Each IPA has a .txt beside it that says which it is, with its commit, SDK and SHA-256.
-# XCASSETS: JUCE's generated Images.xcassets (found in the build folder when not set).
+# The binary keeps its symbol table, so that the iPad's crash logs name LYNX's functions.
 set -euo pipefail
 
 src="${1:?usage: package-ipa.sh <LYNX.app> [out] [label]}"
@@ -26,23 +26,14 @@ build="$(git -C "$root" rev-list --count HEAD)"
 python3 "$here/ipad_plist.py" merge "$app/Info.plist" "$root/ipad/config/Info-iPad.plist" \
   "CFBundleVersion=$build" DTPlatformName=iphoneos "DTSDKName=iphoneos$sdk"
 
-# The Ninja generator copies the storyboard and leaves the icons alone; Xcode's tools compile both here
-while IFS= read -r -d '' board; do
-  xcrun ibtool --compile "$app/$(basename "$board" .storyboard).storyboardc" --target-device ipad \
-    --minimum-deployment-target 16.0 "$board"
-  rm "$board"
-done < <(find "$app" -name '*.storyboard' -print0)
+# The Ninja generator only copied JUCE's icons and storyboard: the port's own, compiled, take their place
+rm -rf "$app/Images.xcassets" "$app/LaunchScreen.storyboard"
+bash "$here/compile-assets.sh" "$work/assets"
+mv "$work/assets/icons.plist" "$work/icons.plist"
+ditto "$work/assets" "$app"
+python3 "$here/ipad_plist.py" merge "$app/Info.plist" "$work/icons.plist"
 
-assets="${XCASSETS:-$(find "$(dirname "$src")/../.." -type d -name Images.xcassets -print -quit)}"
-if [[ -n "$assets" ]]; then
-  xcrun actool --compile "$app" --platform iphoneos --target-device ipad --minimum-deployment-target 16.0 \
-    --app-icon AppIcon --output-partial-info-plist "$work/icons.plist" "$assets" > /dev/null
-  python3 "$here/ipad_plist.py" merge "$app/Info.plist" "$work/icons.plist"
-else
-  echo "warning: no Images.xcassets found: the app has no icon" >&2
-fi
-
-mkdir -p "$app/licenses"
+"$root/scripts/collect-licenses.sh" "$app/licenses"
 cp "$root/LICENSE" "$root/THIRD_PARTY.md" "$root/THIRD_PARTY_NOTICES.md" "$app/licenses/"
 
 if [[ -n "${SIGN_IDENTITY:-}" && -n "${PROVISIONING_PROFILE:-}" ]]; then
@@ -59,13 +50,14 @@ fi
 
 ipa="$(cd "$out" && pwd)/$name.ipa"
 rm -f "$ipa"
-(cd "$work" && zip -qry "$ipa" Payload)
+(cd "$work" && zip -qryX "$ipa" Payload)
 "$here/verify-ipa.sh" "$ipa"
 
 {
   echo "file:    $name.ipa"
   echo "signing: $state"
   echo "label:   $label"
+  echo "version: $(plutil -extract CFBundleShortVersionString raw "$app/Info.plist") ($build)"
   echo "commit:  $(git -C "$root" rev-parse HEAD)"
   echo "sdk:     iphoneos $sdk"
   echo "sha256:  $(shasum -a 256 "$ipa" | cut -d' ' -f1)"

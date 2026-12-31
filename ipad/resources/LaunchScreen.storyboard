@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The launch screen: LYNX's app background, #15161a (theme::colour::bg1 in src/ui/Theme.h), over the whole screen. -->
+<document type="com.apple.InterfaceBuilder3.CocoaTouch.Storyboard.XIB" version="3.0" toolsVersion="14460.31" targetRuntime="iOS.CocoaTouch" propertyAccessControl="none" useAutolayout="YES" launchScreen="YES" useTraitCollections="YES" useSafeAreas="YES" colorMatched="YES" initialViewController="LnX-vc-001">
+    <scenes>
+        <scene sceneID="LnX-sc-001">
+            <objects>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="LnX-fr-001" userLabel="First Responder" sceneMemberID="firstResponder"/>
+                <viewController id="LnX-vc-001" sceneMemberID="viewController">
+                    <view key="view" contentMode="scaleToFill" id="LnX-vw-001">
+                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                        <color key="backgroundColor" red="0.082352941176470587" green="0.086274509803921567" blue="0.10196078431372549" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                    </view>
+                </viewController>
+            </objects>
+        </scene>
+    </scenes>
+</document>

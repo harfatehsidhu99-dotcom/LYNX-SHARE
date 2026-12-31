@@ -1,9 +1,12 @@
 # LYNX SHARE for iPad: compiles for arm64 iPadOS and packages LYNX-iPad.ipa (unsigned, for Sideloadly). See BUILD_IPA.md.
 #
-#   core   every run: the JUCE-free engine library, and the app target set up but not compiled. Fast feedback while porting.
-#   app    on request: LYNX.app, then the IPA. Upstream's cold macOS build of the same sources took 4.5-5 h on this
-#          runner and GitHub stops a job at 6 h, so the compiler cache is saved even when the build fails or runs out of
-#          time, and the next run goes on from there.
+#   core   every push: the JUCE-free engine library, and the app target set up but not compiled. Fast feedback while porting.
+#   app    on request, instead of core: LYNX.app, then the IPA. Upstream's cold macOS build of the same sources took
+#          4.5-5 h on GitHub's arm64 Mac, how long the Intel one takes is not known, and GitHub stops a job at 6 h. So the
+#          compiler cache is saved even when the build fails or runs out of time, and the next run goes on from there.
+#
+# Both jobs use the Intel Mac: 4 cores and 14 GB (the arm64 one: 3 cores and 7 GB, too little for more than two compilers
+# at once; upstream measured 3 GB for Main.cpp and up to 1.9 GB for others). The first app run starts from core's compiler cache.
 #
 # An IPA is uploaded only after ipad/scripts/verify-ipa.sh passed. The logs are uploaded always.
 name: iPad IPA
@@ -12,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       app:
-        description: 'Build the app and the IPA too (hours when the cache is cold)'
+        description: 'Build the app and the IPA (hours when the cache is cold)'
         type: boolean
         default: false
   push:
@@ -30,7 +33,11 @@ permissions:
 
 concurrency:
   group: ipad-${{ github.ref }}-${{ inputs.app && 'app' || 'core' }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ !inputs.app }} # (a second app run waits for the first)
+
+defaults:
+  run:
+    shell: bash # (with pipefail)
 
 env:
   CCACHE_DIR: ${{ github.workspace }}/.ccache
@@ -39,6 +46,7 @@ env:
 jobs:
   core:
     name: Engine library (iPad arm64)
+    if: ${{ !inputs.app }}
     runs-on: macos-15-intel # (the same Xcodes; GitHub's arm64 Macs were all taken, 31 December 2026)
     timeout-minutes: 120
     env:
@@ -53,9 +61,12 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: .ccache
-          key: ccache-ipad-core-${{ github.run_id }}
+          key: ccache-ipad-core-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: ccache-ipad-core-
+      - name: Icon and launch screen
+        run: bash ipad/scripts/compile-assets.sh "$RUNNER_TEMP/assets"
       - name: Build
+        if: ${{ !cancelled() }}
         run: ipad/scripts/build.sh core
       - name: JUCE (checksum verified)
         if: ${{ !cancelled() }}
@@ -68,7 +79,7 @@ jobs:
         run: ipad/scripts/build.sh objects "$RUNNER_TEMP/juce/modules"
       - name: Ported folders of the app # (grows with the phases)
         if: ${{ !cancelled() }}
-        run: ipad/scripts/build.sh objects src/platform
+        run: ipad/scripts/build.sh objects src/platform src/engine
       - name: Files of phase 3 # (they also need phases 4 to 6: their errors are listed, not held against the run)
         if: ${{ !cancelled() }}
         continue-on-error: true
@@ -79,7 +90,7 @@ jobs:
         if: always()
         with:
           path: .ccache
-          key: ccache-ipad-core-${{ github.run_id }}
+          key: ccache-ipad-core-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Errors
         if: always()
         run: ipad/scripts/summarise-errors.sh ipad-logs >> "$GITHUB_STEP_SUMMARY"
@@ -93,10 +104,11 @@ jobs:
   app:
     name: App and IPA (iPad arm64)
     if: ${{ inputs.app }}
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 355
     env:
       CCACHE_MAXSIZE: 2G
+      JOBS: 4
     steps:
       - uses: actions/checkout@v5
         with:
@@ -109,23 +121,34 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: .ccache
-          key: ccache-ipad-app-${{ github.run_id }}
-          restore-keys: ccache-ipad-app-
+          key: ccache-ipad-app-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            ccache-ipad-app-
+            ccache-ipad-core-
+      # What takes minutes comes before what takes hours
+      - name: Icon and launch screen
+        run: bash ipad/scripts/compile-assets.sh "$RUNNER_TEMP/assets"
       - name: JUCE (checksum verified)
         run: ipad/scripts/fetch-juce.sh "$RUNNER_TEMP/juce"
+      - name: App target and Info.plist
+        run: JUCE_DIR="$RUNNER_TEMP/juce" ipad/scripts/build.sh configure
       - name: Build
-        timeout-minutes: 320 # (below the job's limit, so the cache is still saved)
+        timeout-minutes: 310 # (below the job's limit, so the cache is still saved)
         run: JUCE_DIR="$RUNNER_TEMP/juce" ipad/scripts/build.sh app
+      - name: Compiler cache
+        if: always()
+        run: |
+          { echo '### Compiler cache, saved for the next run'; echo '```'; ccache --show-stats; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/cache/save@v4
         if: always()
         with:
           path: .ccache
-          key: ccache-ipad-app-${{ github.run_id }}
+          key: ccache-ipad-app-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Package (unsigned)
         run: |
           app="$(find build-ipad-app/LYNX_artefacts -maxdepth 3 -type d -name LYNX.app -print -quit)"
           [[ -n "$app" ]] || { echo "::error::the build made no LYNX.app"; exit 1; }
-          ipad/scripts/package-ipa.sh "$app" dist "${GITHUB_SHA::7}"
+          ipad/scripts/package-ipa.sh "$app" dist "${GITHUB_SHA::7}" 2>&1 | tee ipad-logs/package.log
           { echo '### IPA'; echo '```'; cat dist/LYNX-iPad.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         with:
