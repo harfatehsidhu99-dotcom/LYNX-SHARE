@@ -49,8 +49,7 @@ jobs:
       - name: Xcode
         run: ipad/scripts/select-xcode.sh
       - name: Build tools
-        run: |
-          for tool in ninja ccache; do command -v "$tool" > /dev/null || brew install "$tool"; done
+        run: ipad/scripts/build-tools.sh "$RUNNER_TEMP/tools"
       - uses: actions/cache/restore@v4
         with:
           path: .ccache
@@ -106,8 +105,7 @@ jobs:
       - name: Xcode
         run: ipad/scripts/select-xcode.sh
       - name: Build tools
-        run: |
-          for tool in ninja ccache; do command -v "$tool" > /dev/null || brew install "$tool"; done
+        run: ipad/scripts/build-tools.sh "$RUNNER_TEMP/tools"
       - uses: actions/cache/restore@v4
         with:
           path: .ccache

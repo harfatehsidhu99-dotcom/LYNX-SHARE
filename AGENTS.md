@@ -7,7 +7,7 @@ A native port of [Ka1-S/LYNX-SHARE](https://github.com/Ka1-S/LYNX-SHARE) to the 
 
 1. Read [PROGRESS.json](PROGRESS.json), then the current phase in [ROADMAP.md](ROADMAP.md).
 2. Do that phase only. Update `PROGRESS.json` and the documents it changes, commit, and stop.
-3. Go on only after the user writes `NEXT PHASE`.
+3. Go straight on to the next phase (the user's decision of 31 December 2026; until then each phase waited for `NEXT PHASE`). Stop only where the user is needed: a **Device** check, an installation, a decision. Phases may be worked on side by side when they share no files; one is done only when its "Done when" is met.
 
 ## Rules
 

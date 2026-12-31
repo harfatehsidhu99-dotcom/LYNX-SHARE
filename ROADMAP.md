@@ -1,6 +1,6 @@
 # iPad port roadmap
 
-50 phases, one at a time. Each stops when its "Done when" is met and waits for the command `NEXT PHASE`.
+50 phases. Work goes on without a stop (the user's decision of 31 December 2026) up to the ones that need the user: those marked **Device**. A phase is done when its "Done when" is met, not when its code is written.
 Upstream's own roadmap is [docs/ROADMAP.md](docs/ROADMAP.md). State is kept in [PROGRESS.json](PROGRESS.json).
 
 "CI" is the workflow [ipad-ipa.yml](.github/workflows/ipad-ipa.yml). "Device" is the target iPad: nothing in this project
