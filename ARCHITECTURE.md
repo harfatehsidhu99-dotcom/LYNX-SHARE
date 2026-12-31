@@ -37,14 +37,16 @@ There is no iOS code upstream. Two things help a lot:
 
 | Desktop part | Where | On the iPad | Phase |
 |---|---|---|---:|
-| Home folder paths | `src/platform/Paths.cpp` | App sandbox: Application Support, Caches, Documents | 2 |
+| Home folder paths | `src/platform/Paths.cpp`, `AppContainer.h` | App sandbox: Application Support, Caches, Documents. iPadOS may move the app's container: `localFile` follows stored paths of LYNX's own files | 2 |
+| "Show in folder", 36 calls: JUCE's `revealToUser` does nothing on iPadOS | `src/ui`, `src/engine` | Like `openWithSystem`, which opens the Files app for LYNX's Documents (`shareddocuments://`, to be tested on the iPad) | 28 |
 | AppKit code | `HelperDockMac.mm`, `OsKeysMac.mm`, `OsClipboardFilesMac.mm`, `EditorCloseMac.mm`, `ReduceMotionMac.mm`, `MotionOverlayMac.mm`, `NativeEmbed.cpp` | UIKit versions, or nothing where the idea does not exist | 6 |
 | `libproc.h` (not in the iOS SDK) | `src/platform/OwnChild.h` | Left out with the child processes | 2 |
 | Plugin scan, sandbox, thumbnails, indexer in child processes | `PluginHost.cpp`, `PluginSandbox.cpp`, `PluginThumbs.cpp` | In-process work on background threads | 3 |
 | `curl` program and libcurl opened at run time | `CrashReporter.cpp`, `Updater.cpp`, `LiveLink.cpp` | URLSession | 7 |
 | `ffmpeg` program | `VideoMedia.cpp` | AVFoundation, as macOS already does for reading | 43 |
 | ONNX Runtime opened by path | `src/ui/OnnxRuntime.h` | An iOS build embedded in the app | 43 |
-| JSFX code generator | `third_party/ysfx/.../eel2` | EEL2's interpreter, `EEL_TARGET_PORTABLE` | 7 |
+| JSFX code generator | `third_party/ysfx/.../eel2` | EEL2's interpreter, `EEL_TARGET_PORTABLE`: switched on in Phase 1 (the generator compiles for iPadOS but would crash at the first script), tested in Phase 7 | 1, 7 |
+| Session counter, crash reports, update check: they go to upstream's servers, and `SessionCounter.h` would call an iPad "macos" | `SessionCounter.h`, `CrashReporter.cpp`, `Updater.cpp` | Nothing is sent to upstream from the port | 7 |
 | Real-time threads, audio workgroup | `AudioEngine.cpp` | The macOS code nearly as it is; Mach calls to be checked on the device | 22 |
 | 25 classes of separate desktop window | `src/ui/*` | They stay floating: JUCE gives each its own `UIWindow` of any size. iOS has no native title bar, which upstream asks for (`setUsingNativeTitleBar (true)`, 77 mentions), so LYNX draws one to move and close them by touch | 11 |
 
@@ -62,7 +64,7 @@ There is no iOS code upstream. Two things help a lot:
 
 | # | Risk | Plan |
 |---:|---|---|
-| R1 | **The pipeline has not run.** It needs a fork on the user's GitHub account | [BUILD_IPA.md](BUILD_IPA.md), before Phase 1 can be checked |
+| R1 | **GitHub may have no free Mac.** The first run waited 15 minutes and was given up without starting (31 December 2026) | Start the run again; nothing in the code to fix |
 | R2 | **No device in reach.** Touch, sound, latency and speed can only be checked by the user on the iPad | "Device" checks in [ROADMAP.md](ROADMAP.md) |
 | R3 | Build time: 4.5 to 5 hours cold for upstream on the same runner, 6 hours allowed | Cache kept from failed runs; self-test code out of the iPad build (Phase 8) |
 | R4 | Compiler memory: `Main.cpp` takes 3 GB on a 7 GB runner | Compiled alone; Phase 8 makes it much smaller |

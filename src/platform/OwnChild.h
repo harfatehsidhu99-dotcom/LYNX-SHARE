@@ -6,6 +6,7 @@
 //   Linux: a pidfd stands for this one process; /proc gives the parent and the start time. Without pidfds (before 5.3): both
 //   are read again right before the signal.
 //   macOS: the parent and the start time (proc_pidinfo), read again right before the signal.
+//   iPad: an app cannot start processes, so look() finds none and take() gives nothing.
 //   Windows: the open handle stands for this one process; the snapshot gives the parent, GetProcessTimes the start.
 // Plain C++ (no JUCE): tests/HostEnd192aTests.inc.
 
@@ -35,7 +36,9 @@
  #include <unistd.h>
 #elif defined(__APPLE__)
  #include <csignal>
- #include <libproc.h>
+ #if ! defined(LYNX_IPAD) // (the iPadOS SDK has no libproc.h)
+  #include <libproc.h>
+ #endif
  #include <unistd.h>
 #endif
 
@@ -81,7 +84,7 @@ public:
                 ++at;
         }
         return id.started > 0 ? std::optional<Identity> (id) : std::nullopt;
-       #elif defined(__APPLE__)
+       #elif defined(__APPLE__) && ! defined(LYNX_IPAD)
         proc_bsdinfo info {};
         if (proc_pidinfo (pid, PROC_PIDTBSDINFO, 0, &info, (int) sizeof (info)) != (int) sizeof (info) || info.pbi_status == 5 /* SZOMB */)
             return std::nullopt;

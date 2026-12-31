@@ -9,7 +9,7 @@
 // before the editor is deleted. Windows / Linux: nothing to do (the plugin's window is a child window there).
 namespace lynx::platform
 {
-#if defined(__APPLE__)
+#if defined(__APPLE__) && ! defined(LYNX_IPAD) // (AppKit's fault: UIKit has neither focus ring nor field editor)
 void releasePluginViewFocus (void* hostView) noexcept;
 #else
 inline void releasePluginViewFocus (void*) noexcept {}

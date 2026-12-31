@@ -2,23 +2,43 @@
 # Builds LYNX SHARE for iPad (arm64 device). macOS with Xcode only.
 #   ipad/scripts/build.sh core        the JUCE-free engine library (lynx_core)
 #   ipad/scripts/build.sh configure   sets the app target up and checks its Info.plist; compiles nothing of LYNX
+#   ipad/scripts/build.sh objects <folder>...   after configure: compiles only the app's sources in these folders
 #   ipad/scripts/build.sh app         LYNX.app
 # Environment: BUILD_DIR (build-ipad), JUCE_DIR (a JUCE 8.0.4 tree; else CMake downloads it), JOBS (2), LOG_DIR (ipad-logs)
 set -euo pipefail
 
-stage="${1:?usage: build.sh core|configure|app}"
+stage="${1:?usage: build.sh core|configure|objects <folder>...|app}"
+shift
 case "$stage" in
   core) app=OFF; target=lynx_core ;;
   configure) app=ON; target= ;;
+  objects) app=ON; target= ;;
   app)  app=ON;  target=LYNX ;;
   *) echo "unknown stage: $stage" >&2; exit 2 ;;
 esac
 
 cd "$(dirname "$0")/../.."
-build="${BUILD_DIR:-build-ipad}-$stage"
+build="${BUILD_DIR:-build-ipad}-${stage/objects/configure}"
 logs="${LOG_DIR:-ipad-logs}"
 jobs="${JOBS:-2}"
 mkdir -p "$logs"
+
+if [[ "$stage" == objects ]]; then
+  [[ -f "$build/build.ninja" ]] || { echo "error: run build.sh configure first" >&2; exit 1; }
+  objects=()
+  for folder in "$@"; do
+    found=0
+    while IFS= read -r object; do
+      objects+=("$object")
+      found=$((found + 1))
+    done < <(ninja -C "$build" -t targets all | sed -nE "s#^(CMakeFiles/LYNX\.dir/${folder%/}/[^:]*\.o): .*#\1#p")
+    echo "$folder: $found objects"
+    (( found > 0 )) || { echo "error: the app compiles nothing in $folder" >&2; exit 1; }
+  done
+  (( ${#objects[@]} > 0 )) || { echo "usage: build.sh objects <folder>..." >&2; exit 2; }
+  ninja -C "$build" -k 0 -j "$jobs" "${objects[@]}" 2>&1 | tee "$logs/build-objects.log"
+  exit 0
+fi
 
 # JUCE 8.0.4 has no UIScene life cycle: an app linked against the iOS 27 SDK would not launch (Apple TN3187)
 sdk="$(xcrun --sdk iphoneos --show-sdk-version)"

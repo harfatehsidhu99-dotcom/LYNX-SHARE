@@ -4,6 +4,7 @@
 #include "core/FlatpakPlugins.h"
 #include "core/FlpImport.h"
 #include "core/TestProfile.h"
+#include "platform/AppContainer.h"
 #include "platform/Package.h"
 #include "engine/SafeWrite.h"
 
@@ -98,7 +99,7 @@ juce::File settingsFolder()
     if (const auto packaged = packagedSettingsFolder(); packaged != juce::File())
         return packaged;
     auto folder = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory).getChildFile ("LYNX");
-   #elif JUCE_MAC
+   #elif JUCE_MAC || JUCE_IOS // (iPad: home() is the app's own container)
     auto folder = home().getChildFile ("Library/Application Support/LYNX");
    #else
     auto folder = xdgFolder ("XDG_CONFIG_HOME", ".config").getChildFile ("LYNX");
@@ -118,7 +119,7 @@ juce::File cacheFolder (const juce::String& name)
         return profile.getChildFile ("cache").getChildFile (name);
    #if JUCE_WINDOWS
     return settingsFolder().getChildFile (name);
-   #elif JUCE_MAC
+   #elif JUCE_MAC || JUCE_IOS
     return home().getChildFile ("Library/Caches/LYNX").getChildFile (name);
    #else
     return xdgFolder ("XDG_CACHE_HOME", ".cache").getChildFile ("LYNX").getChildFile (name);
@@ -141,6 +142,8 @@ juce::FileSearchPath standardPluginFolders()
     for (const auto& root : { home().getChildFile ("Library/Audio/Plug-Ins"), juce::File ("/Library/Audio/Plug-Ins") })
         for (const auto* sub : { "VST3", "Components", "CLAP", "VST" })
             paths.add (root.getChildFile (sub));
+   #elif JUCE_IOS
+    // none: iPadOS lists the installed AUv3 plugins itself, and an app cannot load a plugin from a file
    #else
     // VST3 and CLAP specs' Linux folders, LV2's usual ones and the de-facto VST2 ones; the lib64 variants are where
     // Fedora, openSUSE and other 64-bit-libdir distributions install them
@@ -170,6 +173,8 @@ juce::String pluginFormatNames()
     return "VST, VST3, CLAP";
    #elif JUCE_MAC
     return "VST3, AU, CLAP";
+   #elif JUCE_IOS
+    return "AUv3";
    #else
     return "VST, VST3, CLAP, LV2";
    #endif
@@ -182,7 +187,13 @@ juce::File localFile (const juce::String& path)
    #else
     if (! path.containsChar ('\\') && juce::File::isAbsolutePath (path) && juce::File (path).exists())
         return juce::File (path);
-    const auto posix = path.replaceCharacter ('\\', '/');
+    auto posix = path.replaceCharacter ('\\', '/');
+   #if JUCE_IOS
+    // a path of LYNX's own files from before iPadOS gave the app another container (platform/AppContainer.h)
+    const auto stored = path.toStdString();
+    if (const auto inside = insideAppContainer (stored); ! inside.empty())
+        posix = home().getFullPathName() + "/" + lynx::utf8text::toJuce (std::string (inside));
+   #endif
     if (! juce::File::isAbsolutePath (posix))
         return {};
     return juce::File (lynx::utf8text::toJuce (existingPathIgnoringCase (posix.toStdString())));
@@ -249,7 +260,7 @@ bool relaunchFromAsciiPath (int& exitCode)
 
 juce::File useOwnTempFolder (const juce::String& prefix)
 {
-   #if JUCE_MAC
+   #if JUCE_MAC || JUCE_IOS
     (void) prefix; // (JUCE's temp folder there is ~/Library/Caches/<app>, not TMPDIR: it stays as it is)
     return {};
    #else
@@ -292,7 +303,7 @@ double fileBirthSeconds (const juce::File& file)
    #if JUCE_WINDOWS
     const auto t = file.getCreationTime().toMilliseconds();
     return t > 0 ? (double) t / 1000.0 : 0.0;
-   #elif JUCE_MAC
+   #elif JUCE_MAC || JUCE_IOS
     struct stat info {};
     if (stat (file.getFullPathName().toRawUTF8(), &info) != 0 || info.st_birthtimespec.tv_sec <= 0)
         return 0.0;

@@ -7,12 +7,14 @@
     "licence": "AGPL-3.0"
   },
   "totalPhases": 50,
-  "currentPhase": 0,
-  "currentPhaseStatus": "done",
-  "nextPhase": 1,
-  "waitingFor": "NEXT PHASE",
+  "currentPhase": 1,
+  "currentPhaseStatus": "in progress",
+  "nextPhase": 2,
+  "waitingFor": "CI run 53013015774 (lynx_core for arm64 iPadOS)",
   "evidence": {
-    "ciRuns": [],
+    "ciRuns": [
+      { "run": 53010522203, "commit": "cf427dbf6", "result": "no Mac runner available, never started" }
+    ],
     "compilesForIpad": false,
     "ipaBuilt": false,
     "testedOnDevice": false
@@ -31,7 +33,5 @@
       ]
     }
   ],
-  "needsUser": [
-    "Fork the repository on GitHub, add it as the remote 'origin' and push ipad-port (BUILD_IPA.md)"
-  ]
+  "needsUser": []
 }

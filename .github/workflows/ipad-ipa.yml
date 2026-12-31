@@ -63,6 +63,9 @@ jobs:
       - name: App target and Info.plist
         if: ${{ !cancelled() }}
         run: JUCE_DIR="$RUNNER_TEMP/juce" ipad/scripts/build.sh configure
+      - name: Ported folders of the app # (grows with the phases)
+        if: ${{ !cancelled() }}
+        run: ipad/scripts/build.sh objects src/platform
       - uses: actions/cache/save@v4
         if: always()
         with:

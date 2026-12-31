@@ -11,6 +11,7 @@ namespace lynx::platform
 //   Windows  %APPDATA%\LYNX
 //   macOS    ~/Library/Application Support/LYNX
 //   Linux    $XDG_CONFIG_HOME/LYNX (default ~/.config/LYNX)
+//   iPad     Library/Application Support/LYNX in the app's container (backed up, not shown in the Files app)
 juce::File settingsFolder();
 
 // LYNX_PROFILE_DIR (core/TestProfile.h): the folder that replaces every user-data location, or an empty File.
@@ -29,6 +30,7 @@ juce::File settingsFile (const juce::String& relativePath);
 //   Windows  %APPDATA%\LYNX\<name>   (unchanged from earlier versions)
 //   macOS    ~/Library/Caches/LYNX/<name>
 //   Linux    $XDG_CACHE_HOME/LYNX/<name> (default ~/.cache/LYNX/<name>)
+//   iPad     Library/Caches/LYNX/<name> in the app's container (iPadOS may empty it)
 juce::File cacheFolder (const juce::String& name);
 
 // The standard plugin folders of this OS, in scan order (they need not exist yet: plugins installed later land
@@ -40,7 +42,8 @@ juce::String pluginFormatNames();
 
 // A file named by a path stored in a project or written by the FL import: on Windows as it is; on macOS/Linux FL's
 // backslashes become '/' and, when the exact spelling does not exist, the letter case is matched against the disk
-// (FL Studio's data was written for a case-insensitive file system).
+// (FL Studio's data was written for a case-insensitive file system). iPad: a path in an earlier container of the app
+// leads to the same file in the present one (platform/AppContainer.h).
 juce::File localFile (const juce::String& path);
 juce::File localFile (const std::string& utf8Path);
 

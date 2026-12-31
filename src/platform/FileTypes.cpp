@@ -242,6 +242,22 @@ bool openNow (const juce::String& target)
     return juce::Process::openDocument (target, {});
 }
 
+#if JUCE_IOS
+// The Files app's address of one of LYNX's documents; empty for anything else (the Files app shows only that folder, and
+// iPadOS opens no file:// address for an app: JUCE's call would do nothing and report success)
+juce::String filesAppAddress (const juce::File& file)
+{
+    const auto documents = juce::File::getSpecialLocation (juce::File::userDocumentsDirectory);
+    if (file != documents && ! file.isAChildOf (documents))
+        return {};
+    juce::StringArray names;
+    names.addTokens (file.getFullPathName(), "/", "");
+    for (auto& name : names)
+        name = juce::URL::addEscapeChars (name, true);
+    return "shareddocuments://" + names.joinIntoString ("/");
+}
+#endif
+
 bool openOffThread (const juce::String& target, std::function<void()> failed)
 {
    #if JUCE_WINDOWS
@@ -270,7 +286,15 @@ bool openWithSystem (const juce::File& fileOrFolder, std::function<void()> faile
 {
     if (! fileOrFolder.exists())
         return false;
+   #if JUCE_IOS
+    if (const auto address = filesAppAddress (fileOrFolder); address.isNotEmpty())
+        return openOffThread (address, std::move (failed));
+    if (failed)
+        failed();
+    return true;
+   #else
     return openOffThread (fileOrFolder.getFullPathName(), std::move (failed));
+   #endif
 }
 
 bool openLinkWithSystem (const juce::String& url)

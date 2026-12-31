@@ -27,6 +27,7 @@ bool showFileProperties (const juce::File& file);
 // never waits for the shell. `failed` (optional) runs on the message thread when the system could not open it (no program
 // for the file's type). Elsewhere the system is asked at once (xdg-open / open start a process of their own). True when it
 // was handed over: the file or folder exists, the link is not empty.
+// iPad: the Files app shows it when it is in LYNX's Documents folder, else `failed` runs.
 bool openWithSystem (const juce::File& fileOrFolder, std::function<void()> failed = {});
 bool openLinkWithSystem (const juce::String& url);
 // (the address handed to the system exactly as given, as juce::Process::openDocument (url) did: no URL re-encoding)
