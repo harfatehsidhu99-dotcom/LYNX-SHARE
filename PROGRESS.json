@@ -7,19 +7,21 @@
     "licence": "AGPL-3.0"
   },
   "totalPhases": 50,
-  "currentPhase": 9,
-  "currentPhaseStatus": "phases 1 to 4 done (run 53016701808: lynx_core, src/platform, the files of phase 3 and JUCE with the fixes built for arm64 iPadOS); phases 5 to 7 done (app run 53019596994: every source file of the app compiled, JSFX with the interpreter); phase 8: the first link lacked one symbol, __clear_cache in EEL2",
-  "nextPhase": 10,
-  "waitingFor": "the second app run",
+  "currentPhase": 10,
+  "currentPhaseStatus": "phases 1 to 9 done (run 53026399527: the app links and verify-ipa.sh passed); phase 10: the IPA waits for its first test on the iPad",
+  "nextPhase": 11,
+  "waitingFor": "the user: install LYNX-iPad.ipa with Sideloadly and say what happens",
   "evidence": {
     "ciRuns": [
       { "run": 53010522203, "commit": "cf427dbf6", "result": "no Mac runner available, never started" },
       { "run": 53013015774, "commit": "bd50dd80f", "result": "cancelled while queued, replaced by the next push" },
       { "run": 53013936949, "commit": "5161889cb", "result": "cancelled while queued, replaced by the next push" },
       { "run": 53016701808, "commit": "e5737f884", "result": "passed: lynx_core, app target and Info.plist, JUCE with the fixes, src/platform, files of phase 3" },
+      { "run": 53019596994, "commit": "b4a02dd3f", "result": "app: all sources compiled in 41 min, link failed (__clear_cache)" },
+      { "run": 53026399527, "commit": "f51641db4", "result": "app linked, LYNX-iPad.ipa (unsigned, 37 MB, SDK 26.2) passed verify-ipa.sh" }
     ],
-    "compilesForIpad": false,
-    "ipaBuilt": false,
+    "compilesForIpad": true,
+    "ipaBuilt": true,
     "testedOnDevice": false
   },
   "phases": [

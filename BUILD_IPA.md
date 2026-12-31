@@ -1,7 +1,6 @@
 # Building LYNX-iPad.ipa
 
-**No IPA exists yet.** The app has to link for iPadOS first (Phase 8 of [ROADMAP.md](ROADMAP.md)); the state is in
-[PROGRESS.json](PROGRESS.json).
+**The first IPA was built on 31 December 2026** (unsigned, 37 MB). It has not been tested on an iPad yet; the state is in [PROGRESS.json](PROGRESS.json).
 
 An iPad app can only be built with Xcode on macOS. The development computer runs Windows, so GitHub's macOS runners do it.
 
