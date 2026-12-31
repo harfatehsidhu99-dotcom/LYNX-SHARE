@@ -560,7 +560,8 @@ public:
         if (column == favouriteColumn)
             return tr ("Favorite: listed first when adding a plugin");
         if (column == separateColumn)
-            return allSeparate ? tr ("Every plugin runs in a separate process (Options > General settings).")
+            return ! pluginSandboxSupported ? tr ("Not on the iPad: iPadOS runs AUv3 plugins outside LYNX SHARE itself.")
+                   : allSeparate ? tr ("Every plugin runs in a separate process (Options > General settings).")
                    : r->knownToCrash && ! r->separate && r->bits != "32"
                        ? tr ("LYNX SHARE always runs this plugin in a separate process because of known problems. To switch that off for all plugins: Settings › LYNX extras › \"{0}\".",
                              { tr ("Crash-prone plugins run in a separate process (LYNX)") })
@@ -624,7 +625,7 @@ public:
     void toggleSeparate (int row)
     {
         const auto* r = rowAt (row);
-        if (r == nullptr || r->id.empty() || r->status == prefs::PluginStatus::failed || r->bits == "32" || allSeparate)
+        if (! pluginSandboxSupported || r == nullptr || r->id.empty() || r->status == prefs::PluginStatus::failed || r->bits == "32" || allSeparate)
             return;
         if (r->knownToCrash && ! r->separate) // (round 192a: LYNX's own list; its switch is in the hint)
             return;

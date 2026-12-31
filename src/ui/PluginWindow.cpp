@@ -994,6 +994,8 @@ private:
         for (std::size_t i = 0; i < options.size(); ++i)
             if (options[i].member == &PluginRef::separateProcess && pluginSandboxEnabled())
                 toggles[(int) i]->setToggleState (true, juce::dontSendNotification), toggles[(int) i]->setEnabled (false);
+            else if (options[i].member == &PluginRef::separateProcess && ! pluginSandboxSupported)
+                toggles[(int) i]->setEnabled (false); // (iPad: the project's choice is shown and kept)
         bitSize.setSelectedId (ref->bitSize == 32 ? 2 : ref->bitSize == 64 ? 3 : 1, juce::dontSendNotification);
         inPort.setSelectedId (ref->midiInPort + 2, juce::dontSendNotification);
         bendRange.setSelectedId (ref->bendRange, juce::dontSendNotification);
@@ -3726,7 +3728,7 @@ void promptReload (AudioEngine& engine, AudioEngine::HostedSlot where, std::func
         return;
     const auto name = lynx::utf8text::toJuce (ref->name);
     // a plugin that ran inside LYNX can come back in a process of its own, where its next crash can't reach LYNX
-    const auto offerSeparate = ! isSandboxedPlugin (*instance) && ! pluginSandboxEnabled() && ! ref->separateProcess && ! pluginAlwaysSeparate (name);
+    const auto offerSeparate = pluginSandboxSupported && ! isSandboxedPlugin (*instance) && ! pluginSandboxEnabled() && ! ref->separateProcess && ! pluginAlwaysSeparate (name);
     auto options = juce::MessageBoxOptions()
                        .withIconType (juce::MessageBoxIconType::WarningIcon)
                        .withTitle (tr ("Plugin crashed"))
@@ -3758,7 +3760,7 @@ void promptReload (AudioEngine& engine, AudioEngine::HostedSlot where, std::func
 
 bool canAlwaysRunSeparately (const juce::String& plugin)
 {
-    return plugin.isNotEmpty() && plugin != "?" && ! pluginSandboxEnabled() && ! pluginAlwaysSeparate (plugin);
+    return pluginSandboxSupported && plugin.isNotEmpty() && plugin != "?" && ! pluginSandboxEnabled() && ! pluginAlwaysSeparate (plugin);
 }
 
 juce::String alwaysSeparateHint()
@@ -4451,10 +4453,12 @@ juce::PopupMenu pluginProcessingMenu (AudioEngine& engine, const PluginRef& curr
     // a 32-bit plugin always runs in the 32-bit bridge: no "Make bridged" for it (FL's wrapper has none either, round 176a)
     const auto bits32 = instance != nullptr && isBridged32 (*instance);
     if (! bits32)
-        menu.addItem (all ? tr ("Run in a separate process (on for all plugins in Options)") : tr ("Run in a separate process"), ! all,
+        menu.addItem (all ? tr ("Run in a separate process (on for all plugins in Options)")
+                          : pluginSandboxSupported ? tr ("Run in a separate process") : tr ("Run in a separate process (not on the iPad)"),
+                      pluginSandboxSupported && ! all,
                       all || current.separateProcess, [toggle] { toggle (&PluginRef::separateProcess); });
     // round 157a: this plugin always in its own process, in every project (e.g. after its editor crashed LYNX)
-    if (! all && ! bits32 && ! current.name.empty())
+    if (pluginSandboxSupported && ! all && ! bits32 && ! current.name.empty())
     {
         const auto name = lynx::utf8text::toJuce (current.name);
         const auto always = pluginAlwaysSeparate (name);

@@ -8,6 +8,7 @@
 #include "core/FlSettings.h"
 #include "platform/PrefaultMemory.h"
 #include "platform/Paths.h"
+#include "platform/ProgramStarts.h"
 
 #include <algorithm>
 #include <bit>
@@ -2474,7 +2475,7 @@ juce::StringArray listPluginFiles (juce::AudioPluginFormatManager& formats, cons
             files.addArray (format->searchPathsForPlugins (format->getName() == "LV2"                       ? lv2Folders (paths)
                                                            : format->getName() == JsfxPluginFormat::formatName ? jsfx::roots()
                                                                                                                : paths,
-                                                           true, false));
+                                                           true, ! platform::canStartPrograms)); // (iPad: AUv3 plugins, the only ones there)
     return files;
 }
 
@@ -2937,6 +2938,25 @@ void logScanFailure (const juce::String& file, const juce::String& why, juce::ui
 
 bool PluginHost::scanOne (juce::AudioPluginFormat& format, const juce::String& file, const std::function<bool()>& keepGoing)
 {
+    if (! platform::canStartPrograms)
+    {
+        // iPad: described in this process, on the scan's thread. An AUv3 plugin runs outside LYNX there anyway, and JUCE
+        // answers with nothing when one is asked for on the message thread: that is not the plugin's fault
+        juce::PluginDescription wanted;
+        wanted.pluginFormatName = format.getName();
+        wanted.fileOrIdentifier = file;
+        if (juce::MessageManager::existsAndIsCurrentThread() && format.requiresUnblockedMessageThreadDuringCreation (wanted))
+            return false;
+        juce::OwnedArray<juce::PluginDescription> here;
+        known.scanAndAddFile (file, false, here, format);
+        if (here.isEmpty())
+        {
+            logScanFailure (file, "did not open", 0);
+            known.addToBlacklist (file);
+        }
+        rememberScanReason (file, here.isEmpty() ? juce::String ("it did not open") : juce::String());
+        return ! here.isEmpty();
+    }
     // a result file of our own: several LYNX processes (and scans) may run at once
     const auto result = juce::File::getSpecialLocation (juce::File::tempDirectory)
                             .getChildFile ("lynx-scan-" + juce::String::toHexString (juce::Random::getSystemRandom().nextInt64()) + ".xml");
@@ -4779,14 +4799,15 @@ std::unique_ptr<juce::AudioPluginInstance> PluginHost::createInstance (const Plu
     // round 190wx (C11): a crash-prone plugin runs in a separate process too (LYNX extra, on by default); when that
     // process can't start, it loads here as before. (Each of these reads a settings file: once per creation, round 190zo.)
     const auto sandboxMode = pluginSandboxMode();
-    const auto alwaysSeparate = pluginAlwaysSeparate (description->name);
-    const auto separateByDefault = pluginSeparateByDefault (description->name);
-    const auto crashProne = ! bits32 && sandboxMode == SandboxMode::inProcess && ! ref.separateProcess && ! alwaysSeparate && separateByDefault;
+    const auto alwaysSeparate = pluginSandboxSupported && pluginAlwaysSeparate (description->name);
+    const auto separateByDefault = pluginSandboxSupported && pluginSeparateByDefault (description->name);
+    const auto madeSeparate = pluginSandboxSupported && ref.separateProcess;
+    const auto crashProne = ! bits32 && sandboxMode == SandboxMode::inProcess && ! madeSeparate && ! alwaysSeparate && separateByDefault;
     // the session's plugin list (round 159: an opt-in crash report names the third-party plugins that were loaded)
     crashguard::notePlugin ((description->name + "|" + description->manufacturerName + "|" + description->pluginFormatName + "|" + description->version
-                             + (bits32 ? "|32-bit bridge" : (sandboxMode != SandboxMode::inProcess || ref.separateProcess || alwaysSeparate || separateByDefault ? "|separate process" : "")))
+                             + (bits32 ? "|32-bit bridge" : (sandboxMode != SandboxMode::inProcess || madeSeparate || alwaysSeparate || separateByDefault ? "|separate process" : "")))
                                 .toStdString());
-    if (bits32 || sandboxMode != SandboxMode::inProcess || ref.separateProcess || alwaysSeparate || crashProne)
+    if (bits32 || sandboxMode != SandboxMode::inProcess || madeSeparate || alwaysSeparate || crashProne)
     {
         // separate process (for every plugin, or this one only — FL's "Make bridged"): the child prepares the plugin and applies the state.
         // Round 190jg: with the option's per-vendor / all-together modes the plugin joins its group's process; one the user

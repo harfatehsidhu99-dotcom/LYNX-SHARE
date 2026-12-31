@@ -52,6 +52,7 @@
 #include "core/Vfx.h"
 #include "platform/OsClipboardFiles.h" // (issue #366, round 190tp)
 #include "platform/Paths.h"
+#include "platform/ProgramStarts.h"
 #include "platform/CrashGuard.h"
 #include "core/FolderWatcher.h"
 #include "ui/RecentDownloads.h" // round 190vj
@@ -619,7 +620,7 @@ struct BrowserComponent::SearchShared
     // the background pass over these folders: by the indexer process where it may run, else here (round 190hd)
     void refreshInBackground (std::vector<std::string> roots)
     {
-        if (allowIndexerProcess && juce::SystemStats::getEnvironmentVariable ("LYNX_INDEXER_PROCESS", {}) != "0")
+        if (platform::canStartPrograms && allowIndexerProcess && juce::SystemStats::getEnvironmentVariable ("LYNX_INDEXER_PROCESS", {}) != "0")
         {
             if (indexer == nullptr)
                 indexer = std::make_unique<IndexerProcess> (*service);

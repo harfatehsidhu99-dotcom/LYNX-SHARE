@@ -31,6 +31,9 @@ while IFS= read -r -d '' f; do
   [[ "$archs" == arm64 ]] || bad "$rel is '$archs', not arm64"
   platform="$(xcrun vtool -show-build "$f" | awk '$1 == "platform" {print $2; exit}')"
   [[ "$platform" == IOS ]] || bad "$rel is built for '$platform', not IOS"
+  # Programs an app may not start (ROADMAP.md, phase 3)
+  starts="$(nm -u "$f" 2> /dev/null | grep -E '^ *_(fork|vfork|exec[a-z]+|posix_spawnp?|popen|system)$' | tr -d ' ' | tr '\n' ' ' || true)"
+  [[ -z "$starts" ]] || bad "$rel can start programs: $starts"
   # A library outside the system and the bundle would stop the launch
   while IFS= read -r lib; do
     case "$lib" in

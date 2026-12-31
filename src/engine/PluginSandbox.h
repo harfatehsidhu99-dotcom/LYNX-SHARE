@@ -9,6 +9,8 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
+#include "platform/ProgramStarts.h"
+
 namespace lynx
 {
 // Optional out-of-process plugins ("sandbox"): each plugin runs in a child LYNX.exe
@@ -17,6 +19,10 @@ namespace lynx
 // Windows, Linux (round 161) and macOS.
 
 constexpr const char* pluginSandboxId = "lynx-plugin-host";
+
+// iPad: LYNX has no processes of its own, so every plugin loads as in inProcess, whatever a project or a setting from a
+// computer says (they are kept). iPadOS itself runs AUv3 plugins outside the app.
+inline constexpr bool pluginSandboxSupported = platform::canStartPrograms;
 
 // On/off (file sandbox.txt in %APPDATA%\LYNX; default: off).
 bool pluginSandboxEnabled();

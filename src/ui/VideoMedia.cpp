@@ -9,6 +9,7 @@
 #include <juce_audio_formats/juce_audio_formats.h>
 
 #include "platform/Paths.h"
+#include "platform/ProgramStarts.h"
 #include "ui/I18n.h"
 #include "ui/VisualEditors.h"
 #include "engine/SafeWrite.h" // (rollup 0.1.32 step 6)
@@ -207,6 +208,8 @@ bool canDecodeVideo()
 
 juce::String ffmpegInstallHelp (bool forExport)
 {
+    if (! platform::canStartPrograms) // iPad: there is no ffmpeg to install
+        return forExport ? tr ("LYNX SHARE for iPad cannot write a video file yet.") : tr ("LYNX SHARE for iPad reads the videos that iPadOS can play.");
     juce::String s = forExport ? tr ("To export with video, install ffmpeg (free), then export again:")
                                : tr ("To read this video, install ffmpeg (free), then load the video again:");
     s << "\n";
@@ -860,7 +863,7 @@ juce::String soundFileMessage (const juce::File& file, bool noDecoder)
 bool decodeNativeSamples (const juce::File&, std::vector<float>&, int&, double&) { return false; }
 #endif
 
-#if ! JUCE_WINDOWS && ! JUCE_MAC
+#if ! JUCE_WINDOWS && ! JUCE_MAC && ! JUCE_IOS
 // Linux: no system decoder (ffmpeg only)
 std::unique_ptr<Reader> openNative (const juce::File&) { return nullptr; }
 std::shared_ptr<const video::AudioTrack> decodeNativeAudio (const juce::File&, double) { return nullptr; }

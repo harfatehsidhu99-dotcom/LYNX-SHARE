@@ -39,7 +39,7 @@ env:
 jobs:
   core:
     name: Engine library (iPad arm64)
-    runs-on: macos-15
+    runs-on: macos-15-intel # (the same Xcodes; GitHub's arm64 Macs were all taken, 31 December 2026)
     timeout-minutes: 120
     env:
       CCACHE_MAXSIZE: 500M
@@ -66,6 +66,12 @@ jobs:
       - name: Ported folders of the app # (grows with the phases)
         if: ${{ !cancelled() }}
         run: ipad/scripts/build.sh objects src/platform
+      - name: Files of phase 3 # (they also need phases 4 to 6: their errors are listed, not held against the run)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: >-
+          ipad/scripts/build.sh objects src/engine/PluginSandbox.cpp src/engine/PluginHost.cpp src/ui/PluginThumbs.cpp
+          src/ui/VideoMedia.cpp src/ui/VideoMediaMac.mm src/ui/PluginManager.cpp
       - uses: actions/cache/save@v4
         if: always()
         with:

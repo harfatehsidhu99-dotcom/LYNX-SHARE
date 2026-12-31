@@ -18,6 +18,7 @@
 #include "engine/Exporter.h"
 #include "platform/CrashGuard.h"
 #include "platform/Paths.h"
+#include "platform/ProgramStarts.h"
 #include "ui/ColourPicker.h"
 #include "ui/FileChoosers.h"
 #include "ui/I18n.h"
@@ -1904,6 +1905,9 @@ public:
         CloseHandle (pi.hThread);
         process = pi.hProcess;
         return true;
+#elif JUCE_IOS
+        juce::ignoreUnused (exe, args, log);
+        return false; // (platform/ProgramStarts.h; findFfmpeg gives none, so nothing gets here)
 #else
         // issue #359 (round 190th): close-on-exec, so that no other program started meanwhile (a plugin's helper) holds the
         // encoder's input open (it would never see its end); dup2 below clears it on the encoder's own 0 / 1 / 2
@@ -2408,6 +2412,7 @@ public:
         status.setJustificationType (juce::Justification::topLeft);
         locate.setButtonText (tr ("Locate ffmpeg..."));
         locate.onClick = [this] { chooseFfmpeg(); };
+        locate.setVisible (platform::canStartPrograms);
         exportButton.setButtonText (tr ("Export..."));
         exportButton.onClick = [this] { chooseOutput(); };
         cancel.setButtonText (tr ("Cancel"));
@@ -2442,6 +2447,7 @@ private:
     void updateStatus()
     {
         status.setText (ffmpeg.existsAsFile() ? tr ("ffmpeg: {0}\nThe video is saved as an MP4 file (H.264 + AAC) with the song's sound.", { ffmpeg.getFullPathName() })
+                         : ! platform::canStartPrograms ? tr ("LYNX SHARE for iPad cannot write a video file yet. It saves the frames as PNG images and the sound as a WAV file.")
                                               : tr ("ffmpeg was not found. LYNX SHARE will save the frames as PNG images and the sound as a WAV file "
                                                     "(with the command that joins them). Install ffmpeg or locate it to get an MP4 directly."),
                         juce::dontSendNotification);

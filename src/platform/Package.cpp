@@ -130,7 +130,11 @@ bool relaunchApp()
             return true;
     }
    #endif
+   #if JUCE_IOS
+    return false; // (an app cannot start itself: ui/RestartApp.h)
+   #else
     return juce::File::getSpecialLocation (juce::File::currentExecutableFile).startAsProcess();
+   #endif
 }
 
 juce::String packageReport()

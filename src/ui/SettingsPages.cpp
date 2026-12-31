@@ -17,6 +17,7 @@
 #include "core/TextSize.h"
 #include "ui/RemoteControlSettings.h"
 #include "platform/Paths.h"
+#include "platform/ProgramStarts.h"
 #include "platform/CrashGuard.h" // (round 190zb_b: the import names this process)
 #include "ui/Notices.h"
 #include "ui/SettingsTransferUi.h" // round 190zb_b (audit J-profile fc6946)
@@ -636,8 +637,11 @@ public:
         sandboxBox.addItem (tr ("All plugins in one process"), 4);
         sandboxBox.setSelectedId (juce::jlimit (0, 4, options.pluginSandbox) + 1, juce::dontSendNotification);
         sandboxBox.onChange = [this] { change ([&] { options.pluginSandbox = sandboxBox.getSelectedId() - 1; }); };
-        styleNote (sandboxNote, tr ("A plugin that crashes takes down only its own process, never LYNX SHARE.") + " "
-                                    + tr ("Applies to plugins opened from now on; reopen the project to move the others."));
+        sandboxBox.setEnabled (platform::canStartPrograms);
+        styleNote (sandboxNote, ! platform::canStartPrograms
+                                    ? tr ("Not on the iPad: iPadOS runs AUv3 plugins outside LYNX SHARE itself.")
+                                    : tr ("A plugin that crashes takes down only its own process, never LYNX SHARE.") + " "
+                                          + tr ("Applies to plugins opened from now on; reopen the project to move the others."));
         toggle (substitutes, tr ("Substitute missing plugins with LYNX SHARE equivalents"), options.pluginSubstitutes,
                 [this] (bool on) { options.pluginSubstitutes = on; });
         styleNote (substitutesNote, tr ("A project keeps the original plugin and uses it again once it is installed."));

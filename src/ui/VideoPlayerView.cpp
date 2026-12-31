@@ -13,6 +13,7 @@
 #include "core/VideoPlayer.h"
 #include "engine/AudioEngine.h"
 #include "platform/Paths.h"
+#include "platform/ProgramStarts.h"
 #include "ui/ControllerKnob.h"
 #include "ui/FileChoosers.h"
 #include "ui/I18n.h"
@@ -587,7 +588,7 @@ private:
         surface.keepAspect = settings.keepAspect;
         const auto noDecoder = ! media::canDecodeVideo();
         const auto unreadable = ! settings.path.empty() && resolveVideo (settings.path).existsAsFile() && ! info.hasVideo;
-        locateButton.setVisible (noDecoder || (unreadable && ! findFfmpeg().existsAsFile()));
+        locateButton.setVisible (platform::canStartPrograms && (noDecoder || (unreadable && ! findFfmpeg().existsAsFile())));
         if (noDecoder)
             surface.message = media::ffmpegInstallHelp();
         else if (settings.path.empty())
@@ -887,8 +888,11 @@ public:
         });
         delay.addItem (tr ("No delay"), settings.delay != 0, false, [this] { edit ([] (video::Settings& s) { s.delay = 0; }); });
         m.addSubMenu (tr ("Delay playback"), delay);
-        m.addSeparator();
-        m.addItem (tr ("Locate ffmpeg..."), [this] { chooseFfmpeg(); });
+        if (platform::canStartPrograms)
+        {
+            m.addSeparator();
+            m.addItem (tr ("Locate ffmpeg..."), [this] { chooseFfmpeg(); });
+        }
         return m;
     }
 

@@ -4,7 +4,7 @@
 
 #include "ui/VideoMedia.h"
 
-#if JUCE_MAC
+#if JUCE_MAC || JUCE_IOS
 
 #import <AVFoundation/AVFoundation.h>
 #import <CoreMedia/CoreMedia.h>

@@ -1148,7 +1148,7 @@ SeparateOffer separateOfferAfterCrash (const Session& session, const juce::Strin
     for (const auto& line : session.plugins)
         lines.push_back (utf8 (line));
     facts.format = sandboxoffer::formatOf (lines, utf8 (name));
-    facts.sandboxOn = pluginSandboxEnabled();
+    facts.sandboxOn = pluginSandboxEnabled() || ! pluginSandboxSupported; // (nothing to offer)
     facts.crashProneOn = crashProneSeparate();
     facts.alwaysSeparate = pluginAlwaysSeparate (name);
     facts.everyOfferMade = offerMadeFile().exists();

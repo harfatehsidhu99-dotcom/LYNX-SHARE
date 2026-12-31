@@ -103,7 +103,7 @@ a build log or a device test behind it.
 | Stem export | `src/ui/ExportDialog.cpp` | Adapt | Folder destination through the Files app | 29 | Not started |
 | Collect all and save, .lynxpack | `src/engine/ProjectPackage.cpp` | Direct |  | 29 | Not started |
 | Missing files window | `src/ui/MissingFilesDialog.cpp` | Adapt | Asks for a folder through the Files app | 28 | Not started |
-| Second project in a new window | `src/ui/LynxWindows.cpp` | Blocked | It starts a second LYNX process; one project at a time, copying through the clipboard file stays | 41 | Not started |
+| Second project in a new window | `src/ui/LynxWindows.cpp` | Blocked | It starts a second LYNX process: the project opens in place of the present one, which is asked about first; copying through the clipboard file stays | 3 | Not started |
 
 ### Video and visuals
 
@@ -137,8 +137,8 @@ a build log or a device test behind it.
 | Remote control (web, OSC) | `src/engine/RemoteWeb.cpp` | Adapt | Local network permission; runs while the app is open | 45 | Not started |
 | Recent downloads | `src/ui/RecentDownloads.cpp` | Limited | No access to other apps' downloads; a folder the user picks | 28 | Not started |
 | Get from a link (direct audio links) | `src/ui/AnalyseSample.cpp` | Adapt |  | 45 | Not started |
-| Get from a link (third-party downloader) | `src/ui/Downloader.cpp` | Blocked | It installs and starts another program; upstream has a build switch without it | 1 | Not started |
-| In-app updater | `src/ui/Updater.cpp` | Blocked | An app cannot replace itself; the check can still tell of a new version | 3 | Not started |
+| Get from a link (third-party downloader) | `src/ui/Downloader.cpp` | Blocked | It installs and starts another program: off with upstream's own switch (as in the Microsoft Store); direct links stay | 3 | Not started |
+| In-app updater | `src/ui/Updater.cpp` | Blocked | An app cannot replace itself: hidden, as in upstream's Store build; a new IPA is installed by hand | 3 | Not started |
 | Crash reports (opt-in) | `src/ui/CrashReporter.cpp` | Adapt | Upstream sends with the curl program; URLSession takes its place | 30 | Not started |
 
 **Feature areas by expectation:** Direct 30, Adapt 49, Limited 6, Blocked 6.

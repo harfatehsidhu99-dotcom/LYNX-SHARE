@@ -17,6 +17,7 @@
 #include "engine/AudioEngine.h"
 #include "engine/OpusFormat.h"
 #include "platform/Paths.h"
+#include "platform/ProgramStarts.h"
 #include "ui/Dialogs.h"
 #include "ui/FileChoosers.h"
 #include "ui/I18n.h"
@@ -448,8 +449,9 @@ std::function<int()> ffmpegBoxAnswerForCheck; // (checks: set = no box is shown;
 juce::String lastFfmpegBoxForCheck;
 void problemBox (const juce::String& title, const juce::String& message, std::function<void()> again)
 {
-    lastFfmpegBoxForCheck = (findFfmpeg().existsAsFile() ? "" : "[Locate ffmpeg] ") + message;
-    if (findFfmpeg().existsAsFile())
+    const auto nothingToLocate = ! platform::canStartPrograms || findFfmpeg().existsAsFile();
+    lastFfmpegBoxForCheck = (nothingToLocate ? "" : "[Locate ffmpeg] ") + message;
+    if (nothingToLocate)
     {
         if (ffmpegBoxAnswerForCheck == nullptr)
             juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, title, message);
@@ -1352,7 +1354,7 @@ void VideoLanesView::extractAudio (int track, int clipIndex)
                 // (round 190zc-W, 763da0: without ffmpeg the cause is ffmpeg, not the video: it said "no sound")
                 problemBox (tr ("Extract the sound to an audio clip"),
                             name + "\n\n"
-                                + (findFfmpeg().existsAsFile() ? tr ("This video has no sound that can be read.")
+                                + (! platform::canStartPrograms || findFfmpeg().existsAsFile() ? tr ("This video has no sound that can be read.")
                                                                : tr ("Extracting the sound needs ffmpeg.") + "\n" + media::ffmpegInstallHelp()),
                             {});
                 return;

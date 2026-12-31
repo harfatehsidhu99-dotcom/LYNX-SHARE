@@ -21,6 +21,7 @@
 #include "engine/PluginHost.h"
 #include "engine/JsfxFormat.h"
 #include "ui/I18n.h"
+#include "ui/RestartApp.h"
 #include "ui/LayoutWords.h" // round 191i (C-settings 6fa113): FL's name only in the Pattern layout
 #if LYNX_DOWNLOADER
  #include "ui/Downloader.h" // round 190xa: Settings › Downloader (GitHub and site builds only)
@@ -2680,8 +2681,7 @@ void restartForSettings()
             if (auto* main = dynamic_cast<MainComponent*> (window->getContentComponent()))
             {
                 main->confirmDiscard ([] {
-                    lynx::platform::relaunchApp();
-                    juce::JUCEApplication::quit();
+                    ui::restartApp();
                 });
                 return;
             }

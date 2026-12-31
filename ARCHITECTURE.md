@@ -41,7 +41,9 @@ There is no iOS code upstream. Two things help a lot:
 | "Show in folder", 36 calls: JUCE's `revealToUser` does nothing on iPadOS | `src/ui`, `src/engine` | Like `openWithSystem`, which opens the Files app for LYNX's Documents (`shareddocuments://`, to be tested on the iPad) | 28 |
 | AppKit code | `HelperDockMac.mm`, `OsKeysMac.mm`, `OsClipboardFilesMac.mm`, `EditorCloseMac.mm`, `ReduceMotionMac.mm`, `MotionOverlayMac.mm`, `NativeEmbed.cpp` | UIKit versions, or nothing where the idea does not exist | 6 |
 | `libproc.h` (not in the iOS SDK) | `src/platform/OwnChild.h` | Left out with the child processes | 2 |
-| Plugin scan, sandbox, thumbnails, indexer in child processes | `PluginHost.cpp`, `PluginSandbox.cpp`, `PluginThumbs.cpp` | In-process work on background threads | 3 |
+| Plugin scan, sandbox, thumbnails, indexer in child processes | `PluginHost.cpp`, `PluginSandbox.cpp`, `PluginThumbs.cpp` | `platform/ProgramStarts.h` says that no program can be started. Scan and indexer: background threads. Thumbnails: one editor at a time on the message thread. Sandbox: off, a project's choice is kept | 3 |
+| New window, restart, updater | `MainComponent.cpp`, `RestartApp.h`, `Updater.cpp` | The project opens in place of the present one; LYNX closes and asks to be opened again; the updater is hidden | 3 |
+| "Separate process for crash-prone plugins" (LYNX extras) still shows its switch, which does nothing | `WorkflowExtras.cpp` | Say so, as Settings > Plugin processes does | 34 |
 | `curl` program and libcurl opened at run time | `CrashReporter.cpp`, `Updater.cpp`, `LiveLink.cpp` | URLSession | 7 |
 | `ffmpeg` program | `VideoMedia.cpp` | AVFoundation, as macOS already does for reading | 43 |
 | ONNX Runtime opened by path | `src/ui/OnnxRuntime.h` | An iOS build embedded in the app | 43 |

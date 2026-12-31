@@ -313,11 +313,58 @@ juce::Image trimToContent (const juce::Image& image)
     return image.isValid() ? cropped (image, contentArea (image, false)) : image;
 }
 
+#if JUCE_IOS
+// iPadOS starts no second LYNX: the missing pictures are drawn in this one, an editor at a time with a rest after each, so
+// the picker goes on answering (the sound has its own thread)
+class DrawingHere final : private juce::Timer, private juce::DeletedAtShutdown
+{
+public:
+    static DrawingHere*& current()
+    {
+        static DrawingHere* one = nullptr;
+        return one;
+    }
+
+    void begin()
+    {
+        AudioEngine engine (false);
+        auto want = [this] (const std::string& key) {
+            if (! fileFor (key, true).existsAsFile())
+                keys.add (lynx::utf8text::toJuce (key));
+        };
+        for (const auto& g : quickpick::generatorEntries (engine))
+            if (g.folder != 3 && g.available && g.make)
+                want (g.key);
+        for (const auto& f : quickpick::effectEntries (engine))
+            if (f.folder != 3 && f.make)
+                want (f.key);
+        if (! keys.isEmpty())
+            startTimer (120);
+    }
+    bool busy() const { return ! keys.isEmpty(); }
+
+private:
+    ~DrawingHere() override { current() = nullptr; }
+
+    void timerCallback() override
+    {
+        const auto moving = skin::artMotion(); // (renderNative stops it for good: it had a process of its own)
+        renderNative (nativeFolder(), juce::StringArray (keys[0]), {});
+        skin::setArtMotion (moving);
+        keys.remove (0); // (one that has no editor is not asked again)
+        if (keys.isEmpty())
+            stopTimer();
+    }
+
+    juce::StringArray keys;
+};
+#else
 std::unique_ptr<juce::ChildProcess>& child()
 {
     static std::unique_ptr<juce::ChildProcess> process;
     return process;
 }
+#endif
 bool startedOnce = false;
 } // namespace
 
@@ -533,8 +580,12 @@ juce::String checkEditors (const std::function<void (const juce::String&)>& befo
 
 bool rendering()
 {
+   #if JUCE_IOS
+    return DrawingHere::current() != nullptr && DrawingHere::current()->busy();
+   #else
     auto& p = child();
     return p != nullptr && p->isRunning();
+   #endif
 }
 
 void skipRenderingForChecks()
@@ -549,6 +600,12 @@ bool ensureRendering (bool again)
     if (startedOnce && ! again)
         return false;
     startedOnce = true;
+   #if JUCE_IOS
+    if (DrawingHere::current() == nullptr)
+        DrawingHere::current() = new DrawingHere(); // (JUCE deletes it at shutdown)
+    DrawingHere::current()->begin();
+    return rendering();
+   #else
     auto& p = child();
     p = std::make_unique<juce::ChildProcess>();
     const auto exe = juce::File::getSpecialLocation (juce::File::currentExecutableFile);
@@ -563,6 +620,7 @@ bool ensureRendering (bool again)
     childhygiene::closeOnExecForOwnDescriptors();
    #endif
     return true;
+   #endif
 }
 
 void captureEditor (const std::string& key, juce::Component& editor)

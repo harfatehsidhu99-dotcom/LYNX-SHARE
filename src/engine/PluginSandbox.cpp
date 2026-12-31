@@ -46,6 +46,8 @@ using namespace sandboxipc;
 
 SandboxMode pluginSandboxMode()
 {
+    if (! pluginSandboxSupported)
+        return SandboxMode::inProcess;
     // sandbox.txt: "1" (round 157: each plugin in its own process), "type", "vendor", "all" (round 190jg); else in LYNX's process
     const auto text = safewrite::loadTextLatest (PluginHost::settingsFolder().getChildFile ("sandbox.txt")).trim();
     return text == "1" ? SandboxMode::perPlugin : text == "vendor" ? SandboxMode::perVendor : text == "all" ? SandboxMode::allTogether

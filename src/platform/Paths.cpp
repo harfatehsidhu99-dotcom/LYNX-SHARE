@@ -6,6 +6,7 @@
 #include "core/TestProfile.h"
 #include "platform/AppContainer.h"
 #include "platform/Package.h"
+#include "platform/ProgramStarts.h"
 #include "engine/SafeWrite.h"
 
 #include <atomic>
@@ -335,7 +336,7 @@ void hideFfmpegForTests (bool hidden) noexcept { ffmpegHidden.store (hidden); }
 
 juce::File findFfmpeg()
 {
-    if (ffmpegHidden.load())
+    if (! platform::canStartPrograms || ffmpegHidden.load())
         return {};
     const auto remembered = platform::settingsFile ("ffmpeg-location.txt");
     if (remembered.existsAsFile())

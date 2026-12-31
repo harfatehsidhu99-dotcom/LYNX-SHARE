@@ -117,6 +117,7 @@ extern bool (*lynxMenuShortcutHook) (const KeyPress& key); // (issue #533: cmake
 #include "core/SaveExtras.h"
 #include "engine/FlStudio.h"
 #include "platform/Paths.h"
+#include "platform/ProgramStarts.h"
 #include "engine/SafeJson.h" // (round 190zp-c: custom-actions.json)
 #include "ui/SetupWizard.h"
 #include "ui/DemoMode.h" // (round 190np)
@@ -226,6 +227,7 @@ extern bool (*lynxMenuShortcutHook) (const KeyPress& key); // (issue #533: cmake
 #include "ui/PluginWindow.h"
 #include "ui/WrapperMenu.h"
 #include "ui/I18n.h"
+#include "ui/RestartApp.h"
 #include "ui/CouldNotOpen.h"
 #include "core/TextFit.h"
 #include "ui/Theme.h"
@@ -482,8 +484,7 @@ MainComponent::MainComponent (AudioEngine& e, bool restoreUserSettings)
                 platform::testModeLog ("safe start: restart normally");
                 if (platform::testMode()) // (tests: no second program is started)
                     return;
-                lynx::platform::relaunchApp(); // (the start after a safe one is a normal one)
-                juce::JUCEApplication::quit();
+                ui::restartApp(); // (the start after a safe one is a normal one)
             });
         };
         safeStartBar->onClose = [this] {
@@ -13218,7 +13219,7 @@ void MainComponent::startNewProject (Song song, const juce::File& file)
 // separate process from now on (like Processing › "Always run … in a separate process": persisted, applied at once)
 void MainComponent::announceEditorCrash (const juce::String& plugin)
 {
-    const auto offerSeparate = ! pluginSandboxEnabled() && ! pluginAlwaysSeparate (plugin) && plugin != "?";
+    const auto offerSeparate = pluginSandboxSupported && ! pluginSandboxEnabled() && ! pluginAlwaysSeparate (plugin) && plugin != "?";
     auto options = juce::MessageBoxOptions()
                        .withIconType (juce::MessageBoxIconType::WarningIcon)
                        .withTitle (tr ("Plugin crashed"))
@@ -13661,6 +13662,13 @@ bool MainComponent::openInNewWindow (const juce::File& file)
     {
         platform::testModeLog ("open in new window: " + (file == juce::File() ? juce::String ("(start-up project)") : file.getFileName()));
         return true;
+    }
+    if (! platform::canStartPrograms) // iPad: one project at a time: this one is asked about, then `file` opens here
+    {
+        ui::postHint ({ tr ("On the iPad LYNX SHARE shows one project at a time") }, 5000);
+        if (file != juce::File())
+            openFileRequest (file);
+        return false;
     }
     juce::StringArray args;
    #if JUCE_MAC
@@ -16755,8 +16763,7 @@ void MainComponent::showLanguageChoice (const juce::String& id)
     i18n::save (id);
     const auto restart = [this] {
         confirmDiscard ([] {
-            lynx::platform::relaunchApp(); // through the package in the Store build (platform/Package.h)
-            juce::JUCEApplication::quit();
+            ui::restartApp(); // through the package in the Store build (platform/Package.h)
         });
     };
 

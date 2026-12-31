@@ -7,13 +7,15 @@
     "licence": "AGPL-3.0"
   },
   "totalPhases": 50,
-  "currentPhase": 1,
-  "currentPhaseStatus": "in progress",
-  "nextPhase": 2,
-  "waitingFor": "CI run 53013015774 (lynx_core for arm64 iPadOS)",
+  "currentPhase": 3,
+  "currentPhaseStatus": "code written, not compiled yet (nor are phases 1 and 2)",
+  "nextPhase": 4,
+  "waitingFor": "the first CI run that gets a Mac (phase 1: lynx_core; phase 2: src/platform; phase 3: its own files)",
   "evidence": {
     "ciRuns": [
-      { "run": 53010522203, "commit": "cf427dbf6", "result": "no Mac runner available, never started" }
+      { "run": 53010522203, "commit": "cf427dbf6", "result": "no Mac runner available, never started" },
+      { "run": 53013015774, "commit": "bd50dd80f", "result": "cancelled while queued, replaced by the next push" },
+      { "run": 53013936949, "commit": "5161889cb", "result": "cancelled while queued, replaced by the next push" }
     ],
     "compilesForIpad": false,
     "ipaBuilt": false,
