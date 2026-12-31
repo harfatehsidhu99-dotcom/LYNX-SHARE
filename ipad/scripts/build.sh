@@ -3,6 +3,7 @@
 #   ipad/scripts/build.sh core        the JUCE-free engine library (lynx_core)
 #   ipad/scripts/build.sh configure   sets the app target up and checks its Info.plist; compiles nothing of LYNX
 #   ipad/scripts/build.sh objects <path>...     after configure: compiles only these source files or folders of the app
+#                                 (an absolute path: outside the repository, such as JUCE's modules)
 #   ipad/scripts/build.sh app         LYNX.app
 # Environment: BUILD_DIR (build-ipad), JUCE_DIR (a JUCE 8.0.4 tree; else CMake downloads it), JOBS (2), LOG_DIR (ipad-logs)
 set -euo pipefail
@@ -27,6 +28,7 @@ if [[ "$stage" == objects ]]; then
   [[ -f "$build/build.ninja" ]] || { echo "error: run build.sh configure first" >&2; exit 1; }
   objects=()
   for path in "$@"; do
+    path="${path#/}" # (how CMake names the objects of sources outside the repository)
     found=0
     while IFS= read -r object; do
       objects+=("$object")
@@ -55,6 +57,12 @@ if command -v ccache > /dev/null; then
 fi
 
 cmake "${args[@]}" 2>&1 | tee "$logs/configure-$stage.log"
+
+# A fix of cmake/LynxPatchJuce.cmake that no longer finds its place is only a warning to CMake (which breaks long lines)
+if [[ "$stage" == configure ]] && tr -s '\n ' ' ' < "$logs/configure-$stage.log" | grep -oE "re-check fix '[^']*'"; then
+  echo "error: these JUCE fixes were not applied" >&2
+  exit 1
+fi
 
 if [[ "$stage" == configure ]]; then
   plist="$(find "$build" -path "*/LYNX/Info.plist" -print -quit)"

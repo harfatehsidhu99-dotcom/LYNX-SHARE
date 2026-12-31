@@ -42,7 +42,8 @@ jobs:
     runs-on: macos-15-intel # (the same Xcodes; GitHub's arm64 Macs were all taken, 31 December 2026)
     timeout-minutes: 120
     env:
-      CCACHE_MAXSIZE: 500M
+      CCACHE_MAXSIZE: 1G
+      JOBS: 4 # (the Intel machine: 4 cores, 14 GB)
     steps:
       - uses: actions/checkout@v5
       - name: Xcode
@@ -63,6 +64,9 @@ jobs:
       - name: App target and Info.plist
         if: ${{ !cancelled() }}
         run: JUCE_DIR="$RUNNER_TEMP/juce" ipad/scripts/build.sh configure
+      - name: JUCE with LYNX's fixes
+        if: ${{ !cancelled() }}
+        run: ipad/scripts/build.sh objects "$RUNNER_TEMP/juce/modules"
       - name: Ported folders of the app # (grows with the phases)
         if: ${{ !cancelled() }}
         run: ipad/scripts/build.sh objects src/platform
